@@ -22,6 +22,7 @@ public final class Sfx {
         return switch (name) {
             case "rumble" -> rumble(0.45, 0.55);
             case "avalanche" -> rumble(1.3, 0.6);
+            case "roar" -> roar();
             case "hoof" -> hoof();
             case "bleat" -> bleat();
             case "pickup" -> notes(new double[]{784, 1047, 1568}, 0.07, 0.22);
@@ -50,6 +51,37 @@ public final class Sfx {
             low += (r.nextDouble() - 0.5 - low) * 0.06;
             double env = Math.min(1, t / 0.03) * Math.exp(-t * 3.2 / seconds);
             s[i] = (brown * 2.2 + low * 1.4 + Math.sin(2 * Math.PI * 48 * t) * 0.25) * env * amp;
+        }
+        return pcm(s);
+    }
+
+    /**
+     * The mountain's roar: a very deep, gravelly growl that slowly drops in pitch.
+     * A fast double flutter and gritty noise give it a rough texture, and soft
+     * saturation makes it loud without harsh clipping. About 2 seconds, to match
+     * the length of the roar in the game.
+     */
+    private static byte[] roar() {
+        Random r = new Random(21);
+        double seconds = 2.0;
+        double[] s = buffer(seconds);
+        double phase = 0, lp = 0, brown = 0;
+        for (int i = 0; i < s.length; i++) {
+            double t = i / RATE;
+            double f = 70 - 25 * (t / seconds) + Math.sin(2 * Math.PI * 3 * t) * 5; // lower pitch
+            phase += f / RATE;
+            double saw = 2 * (phase - Math.floor(phase)) - 1;
+            lp += (saw - lp) * 0.15;                                         // keep some rasp
+            double growl = 0.5 + 0.5 * Math.sin(2 * Math.PI * 26 * t);       // fast flutter
+            double flutter = 0.5 + 0.5 * Math.sin(2 * Math.PI * 41 * t + 1.3);
+            brown = (brown + (r.nextDouble() - 0.5) * 0.2) * 0.985;          // rumbling bed
+            double env = Math.min(1, t / 0.15) * Math.min(1, (seconds - t) / 0.6);
+            double swell = 0.7 + 0.3 * Math.sin(Math.PI * t / seconds);
+            double voice = lp * (0.3 + 0.7 * growl * (0.6 + 0.4 * flutter)) * 1.2;
+            double grit = (r.nextDouble() - 0.5) * growl * 0.5;              // gravelly noise
+            double body = Math.sin(2 * Math.PI * 38 * t) * 0.3;
+            double mix = (voice + brown * 2.0 + body + grit) * env * swell;
+            s[i] = Math.tanh(mix * 1.8) * 0.85;                              // louder, softly saturated
         }
         return pcm(s);
     }

@@ -26,6 +26,12 @@ public class Rock {
     public final int height;
     private final BufferedImage sprite;
     private final BufferedImage shadow;
+    /** Pre-rotated copies of the sprite and its shadow: a small sprite sheet used to make the rock spin. */
+    private static final int FRAME_COUNT = 8;
+    private final BufferedImage[] frames;
+    private final BufferedImage[] shadowFrames;
+    /** Which way a rock that falls straight down spins. */
+    private final int spinDir;
     private static final Random RAND = new Random();
 
     private static final int OUTLINE = 0xff12151b;
@@ -47,6 +53,9 @@ public class Rock {
                 Math.max(4, height / MountainArt.P));
         sprite = buildSprite(mask);
         shadow = buildShadow(mask);
+        frames = buildFrames(sprite);
+        shadowFrames = buildFrames(shadow);
+        spinDir = RAND.nextBoolean() ? 1 : -1;
     }
 
     /** Lumpy ellipse with one empty pixel of padding all round for the outline. */
@@ -120,6 +129,47 @@ public class Rock {
         return img;
     }
 
+    /**
+     * Rotates a sprite into FRAME_COUNT frames (every 45 degrees) on a square canvas big enough
+     * for any angle. Pixels are copied, not blended, so every frame stays crisp pixel art.
+     */
+    private static BufferedImage[] buildFrames(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        int d = (int) Math.ceil(Math.hypot(w, h));
+        BufferedImage[] out = new BufferedImage[FRAME_COUNT];
+        for (int k = 0; k < FRAME_COUNT; k++) {
+            double a = k * 2 * Math.PI / FRAME_COUNT;
+            double cs = Math.cos(a), sn = Math.sin(a);
+            BufferedImage img = new BufferedImage(d, d, BufferedImage.TYPE_INT_ARGB);
+            for (int dy = 0; dy < d; dy++) {
+                for (int dx = 0; dx < d; dx++) {
+                    double ux = dx + 0.5 - d / 2.0;
+                    double uy = dy + 0.5 - d / 2.0;
+                    int ix = (int) Math.floor(ux * cs + uy * sn + w / 2.0);
+                    int iy = (int) Math.floor(-ux * sn + uy * cs + h / 2.0);
+                    if (ix >= 0 && ix < w && iy >= 0 && iy < h) img.setRGB(dx, dy, src.getRGB(ix, iy));
+                }
+            }
+            out[k] = img;
+        }
+        return out;
+    }
+
+    /** Which spin frame to show. The rock turns as it travels, so slow-motion slows the spin too. */
+    private int frameIndex() {
+        double radius = Math.max(width, height) / 2.0;
+        double turns = (spinDir * y * 0.5 + x) / radius * FRAME_COUNT / (2 * Math.PI);
+        return Math.floorMod((int) Math.floor(turns), FRAME_COUNT);
+    }
+
+    /** Draws a rotated frame centred on (cx, cy), snapped to the pixel grid. */
+    private static void drawFrame(Graphics2D g2, BufferedImage img, double cx, double cy, int s) {
+        int fw = img.getWidth() * s;
+        int fh = img.getHeight() * s;
+        g2.drawImage(img, MountainArt.snap((int) (cx - fw / 2.0)), MountainArt.snap((int) (cy - fh / 2.0)), fw, fh, null);
+    }
+
     public void draw(Graphics g) {
         Graphics2D g2 = (Graphics2D) g;
         int s = MountainArt.P;
@@ -127,19 +177,44 @@ public class Rock {
         int sy = MountainArt.snap((int) y) - s;
         int dw = sprite.getWidth() * s;
         int dh = sprite.getHeight() * s;
+        double cx = sx + dw / 2.0, cy = sy + dh / 2.0;
+        int idx = frameIndex();
 
         Composite old = g2.getComposite();
         // Drop shadow cast onto the cliff.
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
-        g2.drawImage(shadow, sx + 2 * s, sy + 3 * s, dw, dh, null);
-        // Speed lines trailing above the rock.
+        drawFrame(g2, shadowFrames[idx], cx + 2 * s, cy + 3 * s, s);
+        // Speed lines trailing behind the rock, opposite to the way it is moving.
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
         g2.setColor(Color.WHITE);
-        g2.fillRect(sx + dw / 3, sy - 4 * s, s, 3 * s);
-        g2.fillRect(sx + dw * 2 / 3, sy - 6 * s, s, 4 * s);
+        drawTrail(g2, sx, sy, dw, dh, s);
         g2.setComposite(old);
 
-        g2.drawImage(sprite, sx, sy, dw, dh, null);
+        drawFrame(g2, frames[idx], cx, cy, s);
+    }
+
+    /**
+     * Two streaks of pixels behind the rock. They point against its real movement
+     * (down and sideways for a bouncing boulder), so a rock falling straight down
+     * still gets a trail straight above it.
+     */
+    private void drawTrail(Graphics2D g2, int sx, int sy, int dw, int dh, int s) {
+        double bx = -vx, by = -speed;           // direction pointing back along the path
+        double len = Math.hypot(bx, by);
+        if (len < 0.001) { bx = 0; by = -1; } else { bx /= len; by /= len; }
+        double px = -by, py = bx;               // sideways offset between the two streaks
+        double cx = sx + dw / 2.0, cy = sy + dh / 2.0;
+        double reach = Math.abs(bx) * dw / 2.0 + Math.abs(by) * dh / 2.0 + s; // start past the rock's edge
+        int[] counts = {3, 4};
+        double[] offsets = {-dw / 6.0, dw / 6.0};
+        for (int k = 0; k < counts.length; k++) {
+            for (int i = 0; i < counts[k]; i++) {
+                double d = reach + i * s;
+                int tx = MountainArt.snap((int) (cx + bx * d + px * offsets[k]));
+                int ty = MountainArt.snap((int) (cy + by * d + py * offsets[k]));
+                g2.fillRect(tx, ty, s, s);
+            }
+        }
     }
 
     public Rectangle getBounds() {

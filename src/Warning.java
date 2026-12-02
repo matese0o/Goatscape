@@ -5,8 +5,8 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 
 /**
- * A flashing "!" at the top of the cliff that marks where a hazard is about
- * to drop. When the timer runs out the game launches the hazard.
+ * A small flashing "!" sign at the top of the cliff that marks where a hazard is
+ * about to drop. When the timer runs out the game launches the hazard.
  */
 public class Warning {
     final Rock.Kind kind; // null for an avalanche
@@ -43,9 +43,9 @@ public class Warning {
     }
 
     public void draw(Graphics2D g) {
-        boolean on = ((int) timer / 5) % 2 == 0;
         int s = MountainArt.P;
         if (isAvalanche()) {
+            boolean on = ((int) timer / 5) % 2 == 0;
             Composite old = g.getComposite();
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, on ? 0.45f : 0.25f));
             g.setColor(new Color(0xe8414f));
@@ -64,25 +64,43 @@ public class Warning {
             for (int i = 0; i < 4; i++) g.fillRect(cx - (4 - i) * s, (17 + i) * s, (8 - 2 * i) * s, s);
             return;
         }
+
+        // One size for every hazard: a properly proportioned upright triangle (about as wide as
+        // it is tall). A light halo and a dark outline make it stand out on any cliff colour,
+        // and it flashes slowly between two bright yellows.
+        boolean on = ((int) timer / 8) % 2 == 0;
         int cx = MountainArt.snap(x + w / 2);
-        int rows = kind == Rock.Kind.BOULDER ? 11 : kind == Rock.Kind.PEBBLE ? 7 : 9;
-        int top = 2 * s;
-        // Downward-pointing hazard triangle: dark outline, then a flashing fill.
+        final int rows = 11;
+        int top = 3 * s;
+
+        // Light halo, one pixel bigger than the outline on every side.
+        g.setColor(new Color(0xfff6c4));
+        g.fillRect(cx - s, top - s, 2 * s, s); // cap above the tip
+        for (int i = 0; i <= rows + 1; i++) {
+            int half = signHalf(Math.min(i, rows));
+            g.fillRect(cx - (half + 2) * s, top + i * s, (2 * half + 4) * s, s);
+        }
+        // Dark outline: the triangle widens by one pixel on each side every second row.
+        g.setColor(new Color(0x2a0a0e));
         for (int i = 0; i <= rows; i++) {
-            int half = rows - i;
-            g.setColor(new Color(0x2a0a0e));
+            int half = signHalf(i);
             g.fillRect(cx - (half + 1) * s, top + i * s, (2 * half + 2) * s, s);
         }
-        g.setColor(on ? new Color(0xffd23f) : new Color(0xe8414f));
+        // Flashing fill, one pixel inside the outline.
+        g.setColor(on ? new Color(0xffd23f) : new Color(0xffee70));
         for (int i = 1; i < rows; i++) {
-            int half = rows - i - 1;
-            if (half < 0) break;
-            g.fillRect(cx - half * s, top + i * s, 2 * half * s, s);
+            int inner = signHalf(i) - 1;
+            if (inner < 1) continue; // the narrow tip is outline only
+            g.fillRect(cx - inner * s, top + i * s, 2 * inner * s, s);
         }
-        // "!" in the wide upper part of the triangle.
+        // "!" in the wide lower part of the triangle: a bar, a gap, then a dot.
         g.setColor(new Color(0x2a0a0e));
-        int barH = Math.max(2, rows / 2 - 1);
-        g.fillRect(cx - s, top + 2 * s, 2 * s, barH * s);
-        g.fillRect(cx - s, top + (3 + barH) * s, 2 * s, s);
+        g.fillRect(cx - s, top + 5 * s, 2 * s, (rows - 7) * s);
+        g.fillRect(cx - s, top + (rows - 1) * s, 2 * s, s);
+    }
+
+    /** Half-width (in art pixels) of the sign's outline on a given row. */
+    private static int signHalf(int row) {
+        return (row + 1) / 2;
     }
 }

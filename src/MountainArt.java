@@ -332,9 +332,13 @@ public final class MountainArt {
         return Math.round(a + (b - a) * f);
     }
 
-    /** Voronoi boulders lit from the top-left, with cracks, snow and moss. */
+    /**
+     * Voronoi boulders lit from the top-left. The wall is kept calm so the falling
+     * rocks stand out: fewer cracks, snow only in the snowfields and at night, no
+     * random speckles, and soft dithered lighting on every stone.
+     */
     private static int rockTexture(int x, int wy) {
-        final int grid = 16;
+        final int grid = 20;
         int gx = Math.floorDiv(x, grid);
         int gy = Math.floorDiv(wy, grid);
         float d1 = Float.MAX_VALUE;
@@ -370,26 +374,32 @@ public final class MountainArt {
         float edge = (float) (Math.sqrt(d2) - Math.sqrt(d1));
         int dx = x - bestFx;
         int dy = wy - bestFy;
-        // Some neighbouring stones fuse into bigger slabs with no crack between.
-        boolean fused = hash(Math.min(bestId, secondId), Math.max(bestId, secondId)) % 3 == 0;
+        // About half of the neighbouring stones fuse into bigger slabs with no crack
+        // between them, so the wall is calmer instead of covered in lines.
+        boolean fused = hash(Math.min(bestId, secondId), Math.max(bestId, secondId)) % 2 == 0;
         if (edge < 1.1f && !fused) return dy > 0 ? CRACK : ROCK_SHADE[(bestId >>> 4) % 3];
 
         // Lit from above: top rims catch light, bottom rims fall into shadow.
         int slant = dy * 2 + dx;
-        boolean rim = edge < 2.4f && !fused;
+        boolean rim = edge < 1.6f && !fused;
 
-        if (bestId % (biome == 2 ? 3 : 9) == 0 && dy < -1) {
+        // Snow only where it belongs: plenty in the snowfields, a little at night, none elsewhere.
+        int snowEvery = biome == 2 ? 3 : biome == 3 ? 12 : 0;
+        if (snowEvery > 0 && bestId % snowEvery == 0 && dy < -1) {
             return rim && slant < 0 ? 0xffffff : 0xe1e9f0; // snow cap
         }
-        if (bestId % 13 == 1 && dy < -2) {
+        if (bestId % 30 == 1 && dy < -2) {
             return (x + wy) % 3 == 0 ? 0x56702c : 0x6f8f3a; // moss / alpine grass
         }
 
         int tone = (bestId >>> 4) % 3;
         if (rim) return slant < 0 ? ROCK_LIT[tone] : ROCK_SHADE[tone];
-        int speck = hash(x, wy) % 29;
-        if (speck == 0) return ROCK_SHADE[tone];
-        if (speck == 1) return ROCK_LIT[tone];
+
+        // Soft top-left lighting on every stone: dithered bands from lit to shade.
+        float light = (dx * 0.6f + dy * 0.8f) / (grid * 0.5f);
+        float v = light + (BAYER[wy & 3][x & 3] - 0.5f) * 0.5f;
+        if (v < -0.4f) return ROCK_LIT[tone];
+        if (v > 0.5f) return ROCK_SHADE[tone];
         return ROCK_BASE[tone];
     }
 

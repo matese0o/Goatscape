@@ -19,6 +19,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private static final int DASH_COOLDOWN = 90;
     private static final int SLOWMO_FRAMES = 300;
 
+    // Mountain Rage: the meter fills while you climb, then the mountain roars.
+    private static final int RAGE_MAX = 2100;      // frames to fill (about 35 s). Lower this to test.
+    private static final int ROAR_FRAMES = 180;    // length of the roar
+    private static final int ROAR_GRACE = 60;      // shake and banner only, before rocks start
+    private static final int CALM_FRAMES = 420;    // calm moment after the roar
+    private static final int CALM_EDELWEISS_EVERY = 45;
+
     /** Altitude (m) where each zone starts, and its name. */
     private static final int[] BIOME_START = {0, 150, 350, 600};
     private static final String[] BIOME_NAME = {"PINE FOREST", "RED CLIFFS", "SNOWFIELDS", "STARRY SUMMIT"};
@@ -67,6 +74,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private boolean helmet;
     private int invuln, slowmo, dashTime, dashCooldown, shake;
     private int dashDx, dashDy;
+    private boolean dashUsed;       // has the player dashed yet this run (hides the hint)
     private int countdown = 3 * COUNTDOWN_STEP;
     private int goTime;
     private int biome;
@@ -75,6 +83,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private double scroll;
     private int tick, lastRumble = -999, hoofTick;
     private int nextAvalanche = 500, nextPickup = 300, nextIce = 200;
+    private int nextCrate = 600;
+    private CrateEffect crateEffect;   // the timed crate effect that is active, if any
+    private int crateTime;
+    private double climbBonus;         // extra climb points from DOUBLE_POINTS
+    private double rage;               // 0..RAGE_MAX
+    private int roarTime, calmTime, roarCount;
+    private boolean rumbled;           // played the warning rumble for this build-up
 
     private boolean movingLeft, movingRight, movingUp, movingDown;
 
@@ -176,7 +191,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     }
 
     private int score() {
-        return (int) climbed + bonus;
+        return (int) (climbed + climbBonus) + bonus;
+    }
+
+    /** True while the given timed crate effect is active. */
+    private boolean has(CrateEffect e) {
+        return crateEffect == e;
     }
 
     private int left() {
@@ -250,6 +270,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private void updateGame() {
         double ws = slowmo > 0 ? 0.5 : 1.0; // world speed
         climbed += ws;
+        if (has(CrateEffect.DOUBLE_POINTS)) climbBonus += ws;
         scroll += 5 * ws;
         int alt = altitude();
         updateBiome(alt);
@@ -257,7 +278,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
         int left = left();
         int right = right();
-        spawnHazards(alt, ws, left, right);
+        if (roarTime == 0 && calmTime == 0) spawnHazards(alt, ws, left, right);
+        updateRage(ws, alt, left, right);
 
         for (Iterator<Warning> it = warnings.iterator(); it.hasNext();) {
             Warning w = it.next();
@@ -300,12 +322,73 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         if (invuln > 0) invuln--;
         if (slowmo > 0) slowmo--;
         if (dashCooldown > 0) dashCooldown--;
+        if (crateTime > 0 && --crateTime == 0) crateEffect = null;
 
         int bottom = getHeight() + 150;
         rocks.removeIf(r -> r.y > bottom);
         avalanches.removeIf(a -> a.y > bottom);
         icePatches.removeIf(i -> i.y > bottom);
         pickups.removeIf(p -> p.y > bottom);
+    }
+
+    // ------------------------------------------------------------ mountain rage
+
+    private void updateRage(double ws, int alt, int left, int right) {
+        if (roarTime > 0) {
+            roarTime--;
+            shake = Math.max(shake, 10);
+            int since = ROAR_FRAMES - roarTime;
+            int every = Math.max(7, 12 - roarCount);
+            if (since > ROAR_GRACE && since % every == 0) roarRock(alt, left, right);
+            if (roarTime == 0) startCalm();
+            return;
+        }
+        if (calmTime > 0) {
+            calmTime--;
+            if (calmTime > 30 && calmTime % CALM_EDELWEISS_EVERY == 0) {
+                int x = left + 20 + rand.nextInt(Math.max(1, right - left - 80));
+                pickups.add(new Pickup(Pickup.Kind.EDELWEISS, x, -40));
+            }
+            return;
+        }
+        rage += ws;
+        double frac = rage / RAGE_MAX;
+        if (frac > 0.75 && !rumbled) {
+            rumbled = true;
+            music.playSFX("rumble");
+        }
+        if (frac > 0.75 && tick % 45 == 0) shake = Math.max(shake, 3);
+        if (rage >= RAGE_MAX) startRoar();
+    }
+
+    private void startRoar() {
+        roarCount++;
+        roarTime = ROAR_FRAMES;
+        shake = 20;
+        bannerTitle = "THE MOUNTAIN ROARS!";
+        bannerSub = "BRACE YOURSELF";
+        bannerTime = 120;
+        music.playSFX("roar");
+    }
+
+    private void startCalm() {
+        rage = 0;
+        rumbled = false;
+        calmTime = CALM_FRAMES;
+        bannerTitle = "THE MOUNTAIN RESTS";
+        bannerSub = "GRAB THE EDELWEISS!";
+        bannerTime = 140;
+        music.playSFX("unlock");
+    }
+
+    /** A rock thrown during the roar: straight down, or diagonally from either edge. */
+    private void roarRock(int alt, int left, int right) {
+        int w = 30 + rand.nextInt(30);
+        int h = 28 + rand.nextInt(26);
+        int side = rand.nextInt(3); // 0 = from the left, 1 = from the right, 2 = straight down
+        double vx = side == 0 ? 2 + rand.nextDouble() * 1.5 : side == 1 ? -(2 + rand.nextDouble() * 1.5) : 0;
+        int x = side == 0 ? left : side == 1 ? right - w : left + rand.nextInt(Math.max(1, right - left - w));
+        rocks.add(new Rock(Rock.Kind.ROCK, x, -h, w, h, fallSpeed(alt) * 1.1, vx));
     }
 
     private void updateBiome(int alt) {
@@ -330,6 +413,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private void movePlayer() {
         int ix = (movingRight ? 1 : 0) - (movingLeft ? 1 : 0);
         int iy = (movingDown ? 1 : 0) - (movingUp ? 1 : 0);
+        if (has(CrateEffect.REVERSED)) { ix = -ix; iy = -iy; }
         boolean ice = onIce();
 
         if (dashTime > 0) {
@@ -345,8 +429,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 particles.add(new Particle(player.centerX(), player.y + Player.HEIGHT, 0, -0.5, 18, 0xd6f1fb, 4, false));
             }
         } else {
-            player.vx = ix * 8;
-            player.vy = iy * 8;
+            double speed = has(CrateEffect.SPEED_BOOST) ? 12 : 8;
+            player.vx = ix * speed;
+            player.vy = iy * speed;
         }
         player.x += player.vx;
         player.y += player.vy;
@@ -355,6 +440,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         player.moving = ix != 0 || iy != 0 || dashTime > 0;
         player.update();
         keepPlayerOnCliff();
+
+        if (has(CrateEffect.SPEED_BOOST) && (ix != 0 || iy != 0) && tick % 3 == 0) {
+            particles.add(new Particle(player.centerX(), player.y + Player.HEIGHT, 0, 0, 14, 0x6cc24a, 8, false));
+        }
 
         if ((ix != 0 || iy != 0) && dashTime == 0 && !ice) {
             if (hoofTick++ % 12 == 0) music.playSFX("hoof");
@@ -367,10 +456,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         if (player == null || countdown > 0 || paused || gameOver || dashTime > 0 || dashCooldown > 0) return;
         dashDx = (movingRight ? 1 : 0) - (movingLeft ? 1 : 0);
         dashDy = (movingDown ? 1 : 0) - (movingUp ? 1 : 0);
+        if (has(CrateEffect.REVERSED)) { dashDx = -dashDx; dashDy = -dashDy; }
         if (dashDx == 0 && dashDy == 0) dashDx = player.facingLeft ? -1 : 1;
         dashTime = DASH_FRAMES;
         dashCooldown = DASH_COOLDOWN;
         music.playSFX("dash");
+        dashUsed = true;
+        particles.add(Particle.text(player.centerX(), player.y - 10, "DASH!", 0x7fd3ff));
     }
 
     // ---------------------------------------------------------------- hazards
@@ -407,6 +499,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             pickups.add(new Pickup(kind, x, -40));
             nextPickup = 300 + rand.nextInt(300);
         }
+
+        // Mystery crate: rarer than normal pickups. For quick testing, lower the
+        // 700 + 400 delay and the alt >= 40 requirement.
+        if (alt >= 40 && rand.nextDouble() < ws && --nextCrate <= 0) {
+            int x = left + 20 + rand.nextInt(Math.max(1, right - left - 80));
+            pickups.add(new Pickup(Pickup.Kind.CRATE, x, -40));
+            nextCrate = 700 + rand.nextInt(400);
+        }
     }
 
     private void queueRock(int alt, int left, int right) {
@@ -417,6 +517,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             case PEBBLE -> { w = 24 + rand.nextInt(10); h = 22 + rand.nextInt(8); delay = 45; }
             case BOULDER -> { w = 88 + rand.nextInt(24); h = 80 + rand.nextInt(20); delay = 70; }
             default -> { w = 40 + rand.nextInt(36); h = 36 + rand.nextInt(32); delay = 55; }
+        }
+        // BIGGER ROCKS crate effect (boulders are already huge, so skip them).
+        if (kind != Rock.Kind.BOULDER && has(CrateEffect.BIG_ROCKS)) {
+            w = w * 7 / 5;
+            h = h * 7 / 5;
         }
         int x = left + rand.nextInt(Math.max(1, right - left - w));
         for (Warning wn : warnings) {
@@ -441,6 +546,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             case BOULDER -> fall * 0.8;
             default -> fall;
         };
+        if (has(CrateEffect.FAST_ROCKS)) speed *= 1.4;
         double vx = w.kind == Rock.Kind.BOULDER ? (rand.nextBoolean() ? 1 : -1) * (2.5 + rand.nextDouble() * 1.5) : 0;
         rocks.add(new Rock(w.kind, w.x, -w.h, w.w, w.h, speed, vx));
         if (w.kind == Rock.Kind.BOULDER || tick - lastRumble > 25) {
@@ -507,8 +613,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         burst(cx, p.y + 18, new int[]{0xffffff, 0xffd23f, 0xfff6c4}, 14, 4);
         switch (p.kind) {
             case EDELWEISS -> {
-                bonus += 250;
-                particles.add(Particle.text(cx, p.y, "+250", 0xffd23f));
+                int pts = has(CrateEffect.DOUBLE_POINTS) ? 500 : 250;
+                bonus += pts;
+                particles.add(Particle.text(cx, p.y, "+" + pts, 0xffd23f));
             }
             case HELMET -> {
                 helmet = true;
@@ -518,7 +625,28 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 slowmo = SLOWMO_FRAMES;
                 particles.add(Particle.text(cx, p.y, "SLOW-MO!", 0x7fd3ff));
             }
+            case CRATE -> openCrate(cx, p.y);
         }
+    }
+
+    /** Picks a random crate effect: about 60% good, 40% bad. */
+    private void openCrate(int cx, double y) {
+        boolean good = rand.nextDouble() < 0.6;
+        List<CrateEffect> pool = new ArrayList<>();
+        for (CrateEffect e : CrateEffect.values()) {
+            if (e.good != good) continue;
+            if (e == CrateEffect.EXTRA_HEART && lives >= MAX_LIVES) continue;
+            if (e == CrateEffect.FREE_HELMET && helmet) continue;
+            pool.add(e);
+        }
+        CrateEffect ef = pool.get(rand.nextInt(pool.size()));
+        switch (ef) {
+            case EXTRA_HEART -> lives++;
+            case FREE_HELMET -> helmet = true;
+            default -> { crateEffect = ef; crateTime = ef.frames; }
+        }
+        if (!ef.good) music.playSFX("bounce");
+        particles.add(Particle.text(cx, y, ef.label + "!", ef.color));
     }
 
     private void burst(double x, double y, int[] colors, int n, double speed) {
@@ -576,8 +704,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             g2d.setColor(new Color(90, 170, 255, 34));
             g2d.fillRect(0, 0, getWidth(), getHeight());
         }
+        if (roarTime > 0) {
+            int a = 40 + (tick / 4 % 2) * 25;
+            g2d.setColor(new Color(220, 40, 20, a));
+            g2d.fillRect(0, 0, getWidth(), getHeight());
+        } else if (rage > 0 && calmTime == 0) {
+            int a = (int) (rage / RAGE_MAX * 40);
+            g2d.setColor(new Color(220, 40, 20, a));
+            g2d.fillRect(0, 0, getWidth(), getHeight());
+        }
 
         drawHud(g2d);
+        drawRageMeter(g2d);
         if (bannerTime > 0 && !gameOver) drawBanner(g2d);
         if (briefing) drawBriefing(g2d);
         else if (countdown > 0 || goTime > 0) drawCountdown(g2d);
@@ -594,6 +732,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     }
 
     private void drawPlayer(Graphics2D g2d) {
+        if (dashTime > 0) {
+            // Faded after-images behind the goat so the dash is easy to see.
+            Composite dashOld = g2d.getComposite();
+            double ox = player.x, oy = player.y;
+            for (int k = 3; k >= 1; k--) {
+                player.x = ox - dashDx * k * 18;
+                player.y = oy - dashDy * k * 18;
+                g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.40f - k * 0.09f));
+                player.draw(g2d);
+            }
+            player.x = ox;
+            player.y = oy;
+            g2d.setComposite(dashOld);
+        }
         boolean flicker = invuln > 0 && dashTime == 0 && (invuln / 4) % 2 == 0;
         if (!flicker) player.draw(g2d);
         if (helmet) {
@@ -630,7 +782,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
         // Dash cooldown bar.
         g2d.setFont(Fonts.get(20f));
-        MountainArt.drawShadowText(g2d, "DASH", 28, 124, Color.WHITE);
+        MountainArt.drawShadowText(g2d, "DASH", 28, 124, dashCooldown == 0 ? new Color(0xa4e87a) : Color.WHITE);
         int bx = 76, by = 110, bw = 160, bh = 4 * s;
         g2d.setColor(new Color(0x0d1826));
         g2d.fillRect(bx, by, bw, bh);
@@ -654,6 +806,63 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             int tw = g2d.getFontMetrics().stringWidth(t);
             MountainArt.drawShadowText(g2d, t, (getWidth() - tw) / 2, getHeight() - 30, new Color(0x7fd3ff));
         }
+
+        // Hint until the player has dashed once (or has climbed a little way).
+        if (!dashUsed && countdown <= 0 && !gameOver && altitude() < 60) {
+            g2d.setFont(Fonts.get(26f));
+            String t = "PRESS SPACE TO DASH  -  YOU CAN'T BE HIT WHILE DASHING";
+            int tw = g2d.getFontMetrics().stringWidth(t);
+            MountainArt.drawPanel(g2d, (getWidth() - tw) / 2 - 16, getHeight() - 76, tw + 32, 38);
+            MountainArt.drawShadowText(g2d, t, (getWidth() - tw) / 2, getHeight() - 48,
+                    (tick / 20 % 2 == 0) ? Color.WHITE : new Color(0x7fd3ff));
+        }
+
+        // Active mystery crate effect with its countdown.
+        if (crateEffect != null) {
+            g2d.setFont(Fonts.get(26f));
+            String t = crateEffect.label + "  " + (crateTime / 60 + 1);
+            int tw = g2d.getFontMetrics().stringWidth(t);
+            MountainArt.drawPanel(g2d, (getWidth() - tw) / 2 - 16, 10, tw + 32, 38);
+            MountainArt.drawShadowText(g2d, t, (getWidth() - tw) / 2, 38, new Color(crateEffect.color));
+        }
+        if (crateEffect == CrateEffect.REVERSED) {
+            g2d.setColor(new Color(170, 90, 255, 28));
+            g2d.fillRect(0, 0, getWidth(), getHeight());
+        }
+    }
+
+    /** Rage bar under the main HUD panel: fills up, flashes during the roar, drains during the calm. */
+    private void drawRageMeter(Graphics2D g2d) {
+        int s = MountainArt.P;
+        int x = 12, y = 146, w = 248, h = 44;
+        MountainArt.drawPanel(g2d, x, y, w, h);
+
+        double frac;
+        String label;
+        Color c;
+        if (roarTime > 0) {
+            frac = 1;
+            label = "ROAR!";
+            c = (tick / 4 % 2 == 0) ? new Color(0xff5a4a) : new Color(0xffd23f);
+        } else if (calmTime > 0) {
+            frac = calmTime / (double) CALM_FRAMES;
+            label = "CALM";
+            c = new Color(0x6cc24a);
+        } else {
+            frac = Math.min(1, rage / RAGE_MAX);
+            label = frac > 0.75 ? "ANGRY" : "RAGE";
+            int r = 255;
+            int gr = (int) (214 - 140 * frac);
+            c = new Color(r, Math.max(0, gr), 40);
+        }
+
+        g2d.setFont(Fonts.get(20f));
+        MountainArt.drawShadowText(g2d, label, x + 16, y + 29, Color.WHITE);
+        int bx = x + 90, by = y + 14, bw = 140, bh = 4 * s;
+        g2d.setColor(new Color(0x0d1826));
+        g2d.fillRect(bx, by, bw, bh);
+        g2d.setColor(c);
+        g2d.fillRect(bx + s / 2, by + s / 2, (int) ((bw - s) * frac), bh - s);
     }
 
     private void drawBanner(Graphics2D g2d) {
@@ -689,7 +898,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         centerText(g, "HOW TO PLAY", cx, py + 62, Color.WHITE);
 
         // Controls.
-        String[][] keys = {{"ARROWS / WASD", "move"}, {"SPACE", "dash"}, {"ESC", "pause"}};
+        String[][] keys = {{"ARROWS / WASD", "move"}, {"SPACE", "dash - no hits"}, {"ESC", "pause"}};
         for (int i = 0; i < keys.length; i++) {
             int kx = px + BRIEF_W * (2 * i + 1) / 6;
             g.setFont(Fonts.get(28f));
@@ -762,7 +971,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 countdown > 0 ? Color.WHITE : new Color(0xa4e87a));
         if (countdown > 0) {
             g2d.setFont(Fonts.get(28f));
-            String hint = "ARROWS / WASD TO MOVE    SPACE TO DASH";
+            String hint = "ARROWS / WASD TO MOVE    SPACE TO DASH = NO HITS";
             int hw = g2d.getFontMetrics().stringWidth(hint);
             MountainArt.drawPanel(g2d, (getWidth() - hw) / 2 - 20, cy + 36, hw + 40, 44);
             MountainArt.drawShadowText(g2d, hint, (getWidth() - hw) / 2, cy + 67, Color.WHITE);

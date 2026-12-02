@@ -7,7 +7,7 @@ import java.awt.image.BufferedImage;
 
 /** A collectible on the cliff face: bonus flower, helmet or slow-motion hourglass. */
 public class Pickup {
-    public enum Kind { EDELWEISS, HELMET, SLOWMO }
+    public enum Kind { EDELWEISS, HELMET, SLOWMO, CRATE }
 
     public static final BufferedImage EDELWEISS_IMG = MountainArt.sprite(new String[]{
         "...KWK...",
@@ -44,6 +44,18 @@ public class Pickup {
         "KKKKKKK",
     }, "KWCS", 0x1d3550, 0xd8f1ff, 0x7fd3ff, 0x3a9ad9);
 
+    public static final BufferedImage CRATE_IMG = MountainArt.sprite(new String[]{
+    "KKKKKKKKK",
+    "KLLLLLLLK",
+    "KLBYYYBLK",
+    "KLBBBYBLK",
+    "KLBBYYBLK",
+    "KLBBYBBLK",
+    "KLBBBBBLK",
+    "KLBBYBBLK",
+    "KKKKKKKKK",
+    }, "KLBY", 0x3a2410, 0xd9a15b, 0xa8744a, 0xffd23f);
+
     final Kind kind;
     double x, y;
 
@@ -58,6 +70,7 @@ public class Pickup {
             case EDELWEISS -> EDELWEISS_IMG;
             case HELMET -> HELMET_IMG;
             case SLOWMO -> SLOWMO_IMG;
+            case CRATE -> CRATE_IMG;
         };
     }
 
