@@ -1,0 +1,63 @@
+@startuml usecase
+!include _style.iuml
+!pragma layout smetana
+skinparam ActorBorderColor #5a3a20
+skinparam ActorBackgroundColor #ffe3a3
+skinparam ActorFontStyle bold
+skinparam UsecaseBorderColor #3a4a5c
+skinparam UsecaseFontSize 12
+skinparam RectangleBorderColor #9aa7b6
+skinparam RectangleFontStyle bold
+skinparam RectangleFontSize 14
+left to right direction
+title Use cases: what the player can do
+
+actor Player as P
+actor "Save store\n(Java Preferences)" as S
+
+rectangle "Goatscape" {
+  usecase "Start a run" as UC1 #dbeaf7
+  usecase "Choose a goat skin" as UC12 #dbeaf7
+  usecase "View stats and\nskin progress" as UC13 #dbeaf7
+  usecase "Read How to Play" as UC14 #dbeaf7
+  usecase "Move the goat" as UC3 #e3f3dc
+  usecase "Dash" as UC4 #e3f3dc
+  usecase "Dodge hazards" as UC5 #e3f3dc
+  usecase "Collect pickups" as UC6 #e3f3dc
+  usecase "Pause / resume" as UC8 #e3f3dc
+  usecase "Scream" as UC9 #e3f3dc
+  usecase "Play again" as UC11 #e3f3dc
+  usecase "Adjust music and\nsound volume" as UC15 #ebe3f8
+  usecase "Reset progress" as UC16 #ebe3f8
+  usecase "Read the\nbriefing card" as UC2 #e3f3dc
+  usecase "Open a\nmystery crate" as UC7 #e3f3dc
+  usecase "Finish the run\n(game over)" as UC10 #e3f3dc
+  usecase "Save progress" as UC17 #ebe3f8
+}
+P --> UC1
+P --> UC12
+P --> UC13
+P --> UC14
+P --> UC3
+P --> UC4
+P --> UC5
+P --> UC6
+P --> UC8
+P --> UC9
+P --> UC11
+P --> UC15
+P --> UC16
+UC1 ..> UC2 : <<include>>
+UC6 <.. UC7 : <<extend>>
+UC5 <.. UC10 : <<extend>>\nout of hearts
+UC10 ..> UC17 : <<include>>
+UC15 ..> UC17 : <<include>>
+UC16 ..> UC17 : <<include>>
+UC17 --> S
+
+legend right
+  <back:#dbeaf7>  home screen  </back>
+  <back:#e3f3dc>  during a run  </back>
+  <back:#ebe3f8>  settings and saving  </back>
+endlegend
+@enduml

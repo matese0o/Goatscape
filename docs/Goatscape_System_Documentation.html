@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goatscape System Documentation</title>
+<style>
+  @page {
+    size: A4;
+    margin: 25.4mm;
+    @bottom-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 11pt; }
+  }
+  @page cover { @bottom-center { content: none; } }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 2;
+    color: #000;
+    margin: 0;
+  }
+  p { margin: 0 0 0 0; text-indent: 0.5in; text-align: justify; }
+  p.noindent, .lead p { text-indent: 0; }
+  h1, h2, h3 { font-weight: bold; line-height: 1.5; break-after: avoid; page-break-after: avoid; }
+  h1 { font-size: 16pt; margin: 0 0 12pt; text-transform: uppercase; letter-spacing: 0.02em; }
+  h2 { font-size: 13pt; margin: 18pt 0 6pt; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; font-style: italic; }
+  section.chapter { break-before: page; page-break-before: always; }
+  ul, ol { margin: 0 0 0 0.5in; padding-left: 0.25in; }
+  li { margin: 0; text-align: justify; }
+
+  /* Cover page */
+  .cover { page: cover; text-align: center; line-height: 1.5; height: 246mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover p { text-indent: 0; text-align: center; }
+  .cover .univ { font-size: 16pt; font-weight: bold; letter-spacing: 0.06em; margin-top: 6mm; }
+  .cover .dept { font-size: 12pt; }
+  .cover .title { font-size: 26pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 4mm; }
+  .cover .subtitle { font-size: 14pt; font-style: italic; }
+  .cover .kind { font-size: 13pt; font-weight: bold; margin-top: 4mm; text-transform: uppercase; letter-spacing: 0.08em; }
+  .cover img.logo { width: 120mm; margin: 4mm auto 0; display: block; border: 1px solid #999; }
+  .cover table { margin: 0 auto; border-collapse: collapse; font-size: 12pt; line-height: 1.6; }
+  .cover td { padding: 0 8pt; text-align: left; border: none; }
+  .ph { background: #fff3a8; }
+
+  /* Figures, tables, code: single-spaced so they stay readable */
+  figure { margin: 10pt 0 14pt; text-align: center; break-inside: avoid; page-break-inside: avoid; line-height: 1.3; }
+  figure img { max-width: 100%; max-height: 205mm; border: 1px solid #c8ced6; }
+  figure.tall img { max-height: 222mm; }
+  figure.noborder img { border: none; }
+  figcaption { font-size: 10.5pt; margin-top: 5pt; text-align: center; }
+  figcaption b { font-weight: bold; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 10pt; break-inside: avoid; page-break-inside: avoid; margin: 10pt 0; }
+  .shots figure { margin: 0; }
+  .shots img { max-height: none; width: 100%; }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: 10.5pt; line-height: 1.3; margin: 8pt 0 14pt; }
+  table.t th, table.t td { border: 1px solid #7a7a7a; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  table.t th { background: #e4e9f0; font-weight: bold; }
+  table.t tr { break-inside: avoid; page-break-inside: avoid; }
+  table.t td.c, table.t th.c { text-align: center; }
+  .tcap { font-size: 10.5pt; text-align: center; line-height: 1.3; margin: 10pt 0 0; text-indent: 0; break-after: avoid; page-break-after: avoid; }
+  .pass { color: #1b6e1b; font-weight: bold; }
+  code { font-family: Menlo, Consolas, "Courier New", monospace; font-size: 10pt; }
+  pre {
+    font-family: Menlo, Consolas, "Courier New", monospace;
+    font-size: 8.6pt; line-height: 1.35;
+    background: #f4f6f9; border: 1px solid #c8ced6; border-left: 3pt solid #3a6ea5;
+    padding: 6pt 8pt; margin: 6pt 0 4pt; white-space: pre-wrap;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  pre .c { color: #5f6b78; font-style: italic; }
+  pre .k { color: #0b3e91; font-weight: bold; }
+  pre .s { color: #8a3b12; }
+  .codecap { font-size: 10.5pt; text-align: center; line-height: 1.3; margin: 0 0 12pt; text-indent: 0; }
+
+  /* Table of contents */
+  .toc { line-height: 1.42; font-size: 12pt; }
+  .toc div { display: flex; align-items: baseline; }
+  .toc div span.t { white-space: nowrap; }
+  .toc div span.dots { flex: 1; border-bottom: 1px dotted #555; margin: 0 4pt; transform: translateY(-4pt); }
+  .toc div span.n { min-width: 16pt; text-align: right; }
+  .toc .l2 { padding-left: 0.4in; }
+  .toc .l1 { font-weight: bold; margin-top: 4pt; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+  tr.grp { break-after: avoid; page-break-after: avoid; }
+  .refs p { text-align: left; }
+  table.t.keep { break-inside: avoid; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<div class="cover">
+  <div>
+    <p class="univ">UNIVERSITY OF SAN CARLOS</p>
+    <p class="dept"><span class="ph">[School / Department]</span></p>
+    <p class="dept"><span class="ph">[Course code]</span> &ndash; <span class="ph">[Course title, e.g. Object-Oriented Programming]</span></p>
+  </div>
+  <div>
+    <p class="kind">Final Project System Documentation</p>
+    <p class="title">GOATSCAPE</p>
+    <p class="subtitle">A Pixel-Art Arcade Climbing Game in Java</p>
+    <img class="logo" src="screenshots/01-home.png" alt="Goatscape home screen">
+  </div>
+  <div>
+    <p style="margin-bottom:4pt">Submitted by <b>Peakfall Arcade</b>:</p>
+    <table>
+      <tr><td><span class="ph">[Member 1, Surname, First name]</span></td><td><span class="ph">[ID number]</span></td></tr>
+      <tr><td><span class="ph">[Member 2, Surname, First name]</span></td><td><span class="ph">[ID number]</span></td></tr>
+      <tr><td><span class="ph">[Member 3, Surname, First name]</span></td><td><span class="ph">[ID number]</span></td></tr>
+      <tr><td><span class="ph">[Member 4, Surname, First name]</span></td><td><span class="ph">[ID number]</span></td></tr>
+    </table>
+  </div>
+  <div>
+    <p>Submitted to: <span class="ph">[Instructor name]</span></p>
+    <p>Section / Group: <span class="ph">[Section]</span></p>
+    <p>December 7, 2026</p>
+  </div>
+</div>
+
+<!-- ============================================================ ABSTRACT -->
+<section class="chapter">
+<h1>1. Abstract</h1>
+<p>Goatscape is a single-player arcade game written in Java with the Swing and AWT libraries. The player guides a mountain goat up an endless cliff while pebbles, rocks, boulders, avalanches and patches of ice come down from above. Every hazard is announced by a warning sign a moment before it drops, so the game rewards attention and quick reactions rather than luck. The goat can dash through danger, collect edelweiss flowers and power-ups, and open mystery crates whose effects may help or hinder. The climb passes through four zones, and every half minute or so a "Mountain Rage" event briefly rains rocks from every side. Progress is saved between sessions, and eight goat skins unlock as the player reaches altitude, run, dash and collection goals.</p>
+<p>The project was built to apply the four principles of object-oriented programming in a complete, playable program. Encapsulation is used for every game object's position and state; inheritance forms a hierarchy from an abstract <code>GameObject</code> down to specific hazards and pickups; polymorphism lets the game loop update, draw and collide every object through one interface; and abstraction is expressed through abstract classes and the <code>Collidable</code>, <code>SoundPlayer</code> and <code>UnlockGoal</code> interfaces. The system follows the Model-View-Controller architecture and uses the Factory, Singleton, Template Method, State and Strategy design patterns. The program consists of 46 Java source files (4,851 lines) and is verified by 61 automated JUnit 5 tests, all of which pass. This document describes the requirements, design, architecture, implementation and testing of the system, with UML diagrams for its use cases, classes, interactions, activities and states.</p>
+<p class="noindent" style="margin-top:12pt"><b>Keywords:</b> object-oriented programming, Java, Swing, game development, UML, design patterns, JUnit.</p>
+</section>
+
+<!-- ============================================================ TOC -->
+<section class="chapter">
+<h1>Table of Contents</h1>
+<div class="toc">
+  <div class="l1"><span class="t">1. Abstract</span><span class="dots"></span><span class="n" data-toc="1. Abstract">2</span></div>
+  <div class="l1"><span class="t">2. Introduction</span><span class="dots"></span><span class="n" data-toc="2. Introduction">4</span></div>
+  <div class="l2"><span class="t">2.1 Problem Statement</span><span class="dots"></span><span class="n" data-toc="2.1 Problem Statement">4</span></div>
+  <div class="l2"><span class="t">2.2 Objectives</span><span class="dots"></span><span class="n" data-toc="2.2 Objectives">4</span></div>
+  <div class="l2"><span class="t">2.3 Scope</span><span class="dots"></span><span class="n" data-toc="2.3 Scope">5</span></div>
+  <div class="l2"><span class="t">2.4 Target Users</span><span class="dots"></span><span class="n" data-toc="2.4 Target Users">6</span></div>
+  <div class="l1"><span class="t">3. System Requirements</span><span class="dots"></span><span class="n" data-toc="3. System Requirements">7</span></div>
+  <div class="l2"><span class="t">3.1 Functional Requirements</span><span class="dots"></span><span class="n" data-toc="3.1 Functional Requirements">7</span></div>
+  <div class="l2"><span class="t">3.2 Non-Functional Requirements</span><span class="dots"></span><span class="n" data-toc="3.2 Non-Functional Requirements">8</span></div>
+  <div class="l2"><span class="t">3.3 Hardware and Software Requirements</span><span class="dots"></span><span class="n" data-toc="3.3 Hardware and Software Requirements">9</span></div>
+  <div class="l1"><span class="t">4. System Design</span><span class="dots"></span><span class="n" data-toc="4. System Design">10</span></div>
+  <div class="l2"><span class="t">4.1 Use Case Diagram</span><span class="dots"></span><span class="n" data-toc="4.1 Use Case Diagram">10</span></div>
+  <div class="l2"><span class="t">4.2 Class Diagram</span><span class="dots"></span><span class="n" data-toc="4.2 Class Diagram">12</span></div>
+  <div class="l2"><span class="t">4.3 Sequence Diagram</span><span class="dots"></span><span class="n" data-toc="4.3 Sequence Diagram">15</span></div>
+  <div class="l2"><span class="t">4.4 Activity Diagram</span><span class="dots"></span><span class="n" data-toc="4.4 Activity Diagram">17</span></div>
+  <div class="l2"><span class="t">4.5 State Diagram</span><span class="dots"></span><span class="n" data-toc="4.5 State Diagram">18</span></div>
+  <div class="l1"><span class="t">5. System Architecture</span><span class="dots"></span><span class="n" data-toc="5. System Architecture">21</span></div>
+  <div class="l2"><span class="t">5.1 High-Level Overview</span><span class="dots"></span><span class="n" data-toc="5.1 High-Level Overview">21</span></div>
+  <div class="l2"><span class="t">5.2 Component Diagram</span><span class="dots"></span><span class="n" data-toc="5.2 Component Diagram">22</span></div>
+  <div class="l2"><span class="t">5.3 Runtime and Technology</span><span class="dots"></span><span class="n" data-toc="5.3 Runtime and Technology">22</span></div>
+  <div class="l1"><span class="t">6. Implementation</span><span class="dots"></span><span class="n" data-toc="6. Implementation">24</span></div>
+  <div class="l2"><span class="t">6.1 Key Classes and Responsibilities</span><span class="dots"></span><span class="n" data-toc="6.1 Key Classes and Responsibilities">24</span></div>
+  <div class="l2"><span class="t">6.2 Object-Oriented Principles in the Code</span><span class="dots"></span><span class="n" data-toc="6.2 Object-Oriented Principles in the Code">25</span></div>
+  <div class="l2"><span class="t">6.3 Design Patterns</span><span class="dots"></span><span class="n" data-toc="6.3 Design Patterns">28</span></div>
+  <div class="l2"><span class="t">6.4 Game Content</span><span class="dots"></span><span class="n" data-toc="6.4 Game Content">29</span></div>
+  <div class="l1"><span class="t">7. Testing</span><span class="dots"></span><span class="n" data-toc="7. Testing">31</span></div>
+  <div class="l2"><span class="t">7.1 Test Strategy</span><span class="dots"></span><span class="n" data-toc="7.1 Test Strategy">31</span></div>
+  <div class="l2"><span class="t">7.2 Unit Test Cases</span><span class="dots"></span><span class="n" data-toc="7.2 Unit Test Cases">32</span></div>
+  <div class="l2"><span class="t">7.3 Integration Test Cases</span><span class="dots"></span><span class="n" data-toc="7.3 Integration Test Cases">34</span></div>
+  <div class="l2"><span class="t">7.4 Execution Results</span><span class="dots"></span><span class="n" data-toc="7.4 Execution Results">36</span></div>
+  <div class="l1"><span class="t">8. Conclusion</span><span class="dots"></span><span class="n" data-toc="8. Conclusion">40</span></div>
+  <div class="l2"><span class="t">8.1 Achievements</span><span class="dots"></span><span class="n" data-toc="8.1 Achievements">40</span></div>
+  <div class="l2"><span class="t">8.2 Limitations</span><span class="dots"></span><span class="n" data-toc="8.2 Limitations">40</span></div>
+  <div class="l2"><span class="t">8.3 Future Improvements</span><span class="dots"></span><span class="n" data-toc="8.3 Future Improvements">41</span></div>
+  <div class="l1"><span class="t">9. References</span><span class="dots"></span><span class="n" data-toc="9. References">42</span></div>
+</div>
+</section>
+
+<!-- ============================================================ 2 INTRODUCTION -->
+<section class="chapter">
+<h1>2. Introduction</h1>
+<p>Arcade games are a natural fit for teaching object-oriented programming. A game screen is full of things that share a common shape (a position, a size, a way to move and a way to be drawn) but behave differently: a pebble falls fast, a boulder bounces between the cliff edges, an avalanche sweeps the whole width of the screen. Modelling these objects as classes in a hierarchy, and letting each one decide its own behaviour, is exactly what the object-oriented principles are for. Goatscape was designed with that purpose in mind: to be a fun, complete game whose structure makes the four principles visible in the code.</p>
+
+<h2>2.1 Problem Statement</h2>
+<p>Many student game projects are written as one large class with a single game loop that checks the type of every object with long chains of <code>if</code> statements. Such programs work for a demonstration but are hard to extend, hard to test and do not show object-oriented design. Adding a new kind of enemy means editing the loop, the drawing code and the collision code in several places, and the game rules cannot be tested without opening a window. The problem this project addresses is therefore twofold: to build an engaging arcade game, and to build it so that new content can be added by writing new classes rather than editing existing ones, and so that the game rules can be verified automatically.</p>
+
+<h2>2.2 Objectives</h2>
+<p class="noindent">The general objective is to design and implement a complete arcade game in Java that clearly applies encapsulation, inheritance, polymorphism and abstraction. The specific objectives are:</p>
+<ol>
+  <li>To implement a playable climbing game with movement, dashing, several hazard types, pickups, scoring and increasing difficulty.</li>
+  <li>To model every on-screen object as a subclass of one abstract base class, so that the game loop can update, draw and test collisions for all of them polymorphically.</li>
+  <li>To separate the game rules (model) from the screens (view) and input handling (controller) using the Model-View-Controller architecture.</li>
+  <li>To apply recognised design patterns (Factory, Singleton, Template Method, State and Strategy) where they solve a real problem in the code.</li>
+  <li>To save the player's best scores, settings and unlocked skins between sessions.</li>
+  <li>To verify the game rules with automated unit and integration tests that run without a display.</li>
+  <li>To document the system with UML use case, class, sequence, activity and state diagrams.</li>
+</ol>
+
+<h2>2.3 Scope</h2>
+<p class="noindent"><b>In scope.</b> The project includes:</p>
+<ul>
+  <li>A home screen with stats, a skin picker with unlock goals, How to Play and Settings screens.</li>
+  <li>A run consisting of a briefing card, a 3-2-1 countdown, the climb, pause and resume, and a game-over screen with "play again".</li>
+  <li>Hazards: pebbles, rocks, boulders, avalanches and ice patches, each announced by a warning.</li>
+  <li>Pickups: edelweiss (points), helmet (blocks one hit), hourglass (slow motion) and mystery crates with seven random effects.</li>
+  <li>Four altitude zones, the Mountain Rage event, near-miss "CLUTCH" bonuses and no-hit streak banners.</li>
+  <li>Eight goat skins unlocked by goals, persistent progress and volume settings.</li>
+  <li>Music and synthesised sound effects, a resizable window, and keyboard controls on macOS and Windows.</li>
+  <li>A JUnit 5 test suite and this documentation.</li>
+</ul>
+<p class="noindent"><b>Out of scope.</b> The project does not include multiplayer or online play, online leaderboards, user accounts, mobile or web versions, gamepad or touch input, a level editor, or in-game purchases. The game is distributed as Java source code and is run from the command line or an IDE; no installer is provided.</p>
+
+<h2>2.4 Target Users</h2>
+<p>The primary users are casual players, especially students and young adults, who want short, replayable sessions of a few minutes. The game's language (skin names such as "DRIP" and "GOATED", and game-over quips such as "SKILL ISSUE") is written for a Gen Z audience. The controls are learnable in seconds and explained on screen, so no prior gaming experience is needed. A secondary audience is the course instructor and other programmers reading the source code, for whom the project serves as a worked example of object-oriented design in a game.</p>
+</section>
+
+<!-- ============================================================ 3 REQUIREMENTS -->
+<section class="chapter">
+<h1>3. System Requirements</h1>
+<h2>3.1 Functional Requirements</h2>
+<p class="noindent">The functional requirements describe what the system must do. Each is labelled for reference in the tests.</p>
+<p class="tcap"><b>Table 1.</b> Functional requirements</p>
+<table class="t">
+  <tr><th style="width:11%">ID</th><th>Requirement</th></tr>
+  <tr><td>FR-01</td><td>The system shall show a home screen with the best score, best altitude, number of runs, the selected skin and buttons for Play, How to Play, Settings and Exit.</td></tr>
+  <tr><td>FR-02</td><td>The system shall let the player browse the eight goat skins and equip any skin whose unlock goal is met; locked skins shall show their goal and progress.</td></tr>
+  <tr><td>FR-03</td><td>The system shall show a briefing card before each run and start a 3-2-1 countdown when the player presses START CLIMB or Enter.</td></tr>
+  <tr><td>FR-04</td><td>The player shall move the goat with the arrow keys or WASD, and dash with Space; the goat cannot be hurt while dashing, and the dash has a cooldown.</td></tr>
+  <tr><td>FR-05</td><td>The system shall spawn pebbles, rocks, boulders (from 120 m), ice patches (from 80 m) and avalanches (from 300 m), each preceded by a warning sign.</td></tr>
+  <tr><td>FR-06</td><td>A hazard that touches the goat shall remove one of its three hearts, unless the goat wears a helmet, which then breaks instead. The goat shall be briefly invulnerable after a hit.</td></tr>
+  <tr><td>FR-07</td><td>The system shall spawn pickups: edelweiss (+250 points), helmet (blocks one hit), hourglass (5 s of slow motion) and mystery crates (a random good or bad effect).</td></tr>
+  <tr><td>FR-08</td><td>The score and altitude shall rise as the goat climbs, and hazards shall fall faster and appear more often at higher altitude.</td></tr>
+  <tr><td>FR-09</td><td>The system shall run the Mountain Rage cycle: a meter fills, the mountain roars with rocks from every side, then a calm period showers edelweiss.</td></tr>
+  <tr><td>FR-10</td><td>The system shall award a CLUTCH bonus (+50) for a rock that passes very close without hitting, and show a banner for every 30 s without a hit.</td></tr>
+  <tr><td>FR-11</td><td>The player shall be able to pause and resume during the countdown or the climb with Esc or P.</td></tr>
+  <tr><td>FR-12</td><td>When the last heart is lost, the system shall show the game-over screen with the altitude, score, a quip, any new best and any newly unlocked skins, and offer Play Again and Menu.</td></tr>
+  <tr><td>FR-13</td><td>The system shall save the best score and altitude, the number of runs, lifetime totals of edelweiss, dashes and roars survived, the selected skin and the volume settings between sessions.</td></tr>
+  <tr><td>FR-14</td><td>The Settings screen shall let the player change music and sound volume (0&ndash;10) and reset progress without losing the volume settings.</td></tr>
+  <tr><td>FR-15</td><td>The How to Play screen shall explain the goal, controls, altitude zones, hazards and pickups.</td></tr>
+</table>
+
+<h2>3.2 Non-Functional Requirements</h2>
+<p class="tcap"><b>Table 2.</b> Non-functional requirements</p>
+<table class="t">
+  <tr><th style="width:17%">Category</th><th style="width:11%">ID</th><th>Requirement</th></tr>
+  <tr><td rowspan="3">Performance</td><td>NFR-01</td><td>The game loop shall run at about 60 frames per second (one update every 16 ms) on a typical laptop.</td></tr>
+  <tr><td>NFR-02</td><td>Sprites shall be built once and cached, so drawing a frame does not create new images.</td></tr>
+  <tr><td>NFR-03</td><td>The game shall start to the home screen within a few seconds, and the full test suite shall run in under 5 seconds.</td></tr>
+  <tr><td rowspan="4">Usability</td><td>NFR-04</td><td>Every hazard shall be announced by a visible warning before it can hurt the goat.</td></tr>
+  <tr><td>NFR-05</td><td>A new player shall be able to start playing without reading a manual: controls are shown on the briefing card and as hints during play.</td></tr>
+  <tr><td>NFR-06</td><td>All screens shall be usable with the keyboard alone, and also with the mouse through on-screen buttons.</td></tr>
+  <tr><td>NFR-07</td><td>The interface shall use one consistent pixel-art style and readable pixel font on every screen.</td></tr>
+  <tr><td rowspan="3">Scalability and maintainability</td><td>NFR-08</td><td>A new hazard, pickup or unlock goal shall be addable by writing one new subclass and one line in the factory or skin list, without changing the game loop or collision code.</td></tr>
+  <tr><td>NFR-09</td><td>The window shall be resizable to any size, including full screen; the cliff stretches and the spawn rate scales with the cliff's width.</td></tr>
+  <tr><td>NFR-10</td><td>The game rules shall contain no Swing code, so they can be tested without a display.</td></tr>
+  <tr><td>Reliability</td><td>NFR-11</td><td>A long random run shall never crash or let the goat leave the cliff; an invalid change of game state shall be rejected.</td></tr>
+  <tr><td>Portability</td><td>NFR-12</td><td>The game shall run unchanged on macOS and Windows with Java 14 or newer, using only the standard library.</td></tr>
+</table>
+
+<h2>3.3 Hardware and Software Requirements</h2>
+<p class="tcap"><b>Table 3.</b> Minimum environment</p>
+<table class="t keep">
+  <tr><th style="width:28%">Item</th><th>Requirement</th></tr>
+  <tr><td>Operating system</td><td>macOS 11 or newer, or Windows 10/11</td></tr>
+  <tr><td>Java</td><td>JDK 14 or newer (developed and tested with OpenJDK 26)</td></tr>
+  <tr><td>Display</td><td>1280 &times; 800 or larger recommended; the window can be resized</td></tr>
+  <tr><td>Input</td><td>Keyboard; mouse optional</td></tr>
+  <tr><td>Audio</td><td>Optional; volume can be turned off in Settings</td></tr>
+  <tr><td>Libraries</td><td>Java standard library only (Swing, AWT, Java Sound, Preferences); JUnit 5 for tests</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 4 DESIGN -->
+<section class="chapter">
+<h1>4. System Design</h1>
+<p>This chapter presents the design of Goatscape in UML. The diagrams were written in PlantUML and drawn from the final source code, so the class, method and state names match the program.</p>
+
+<h2>4.1 Use Case Diagram</h2>
+<p>Figure 1 shows how the player interacts with the system. The player is the only human actor; the save store (Java Preferences) is a secondary actor that keeps progress between sessions. Starting a run always includes reading the briefing card. Losing all hearts while dodging hazards extends into finishing the run, which in turn includes saving progress. Opening a mystery crate is a special case of collecting a pickup.</p>
+<figure><img src="diagrams/usecase.png" style="max-height:150mm"><figcaption><b>Figure 1.</b> Use case diagram</figcaption></figure>
+<p class="tcap"><b>Table 4.</b> Use case descriptions</p>
+<table class="t">
+  <tr><th style="width:26%">Use case</th><th>Description</th></tr>
+  <tr><td>Start a run</td><td>From the home screen the player presses PLAY or Enter. The briefing card appears; START CLIMB begins a 3-2-1 countdown, then the climb.</td></tr>
+  <tr><td>Move the goat / Dash</td><td>Arrow keys or WASD move the goat; Space dashes in the held direction. While dashing the goat cannot be hit; the dash then recharges for 1.5 s.</td></tr>
+  <tr><td>Dodge hazards</td><td>Warnings show where hazards will fall. A hazard that touches the goat breaks its helmet or costs a heart.</td></tr>
+  <tr><td>Collect pickups</td><td>Touching a pickup applies its effect: points, a helmet, slow motion, or a mystery crate's random effect.</td></tr>
+  <tr><td>Pause / resume</td><td>Esc or P freezes the game; RESUME returns to the countdown or climb, MENU returns home.</td></tr>
+  <tr><td>Scream</td><td>B makes the goat bleat "AAAAH!" for fun, with a short cooldown.</td></tr>
+  <tr><td>Finish the run</td><td>When the last heart is lost the game-over screen shows the results; the run is saved and new skins are announced.</td></tr>
+  <tr><td>Play again</td><td>PLAY AGAIN or Enter starts a new run immediately.</td></tr>
+  <tr><td>Choose a goat skin</td><td>A / D or the arrow buttons on the home screen browse skins; an unlocked skin is equipped, a locked one shows its goal.</td></tr>
+  <tr><td>View stats and skin progress</td><td>The home screen shows best score, best altitude, runs, and progress toward the next skin.</td></tr>
+  <tr><td>Read How to Play</td><td>Shows the goal, controls, zones, hazards and pickups.</td></tr>
+  <tr><td>Adjust volume / Reset progress</td><td>The Settings screen changes music and sound levels and can erase progress; both are saved.</td></tr>
+</table>
+
+<h2>4.2 Class Diagram</h2>
+<p>The class model is shown in three diagrams so that each stays readable. The colour of each class shows its kind: yellow for abstract classes, green for interfaces, pink for enumerations and purple for singletons. Figure 2 shows the game-object hierarchy, which is the heart of the object-oriented design. Every object on the cliff extends the abstract class <code>GameObject</code>, which keeps its position and size private and declares the abstract methods <code>update</code> and <code>draw</code>. <code>Hazard</code> and <code>Pickup</code> are abstract subclasses that also implement the <code>Collidable</code> interface, so the collision code can treat every hazard and pickup alike. <code>Rock</code> is specialised further into <code>Pebble</code> and <code>Boulder</code>, and the four pickups each override only the <code>apply</code> step.</p>
+<figure><img src="diagrams/class_objects.png"><figcaption><b>Figure 2.</b> Class diagram: game objects, inheritance and interfaces</figcaption></figure>
+<p>Figure 3 shows how the rest of the system fits around those objects. <code>GameSession</code> is the model of one run and owns the player, the lists of objects, a <code>HazardSpawner</code> and a <code>CollisionManager</code>. <code>GamePanel</code> owns the session and a <code>HudRenderer</code>. <code>Save</code> and <code>MusicManager</code> are singletons; the session reaches sound only through the <code>SoundPlayer</code> interface. The diagram reads from left to right as the layers of the architecture: the controller drives the model and the view, and the model uses the services.</p>
+<figure><img src="diagrams/class_system.png"><figcaption><b>Figure 3.</b> Class diagram: model, view, controller and services</figcaption></figure>
+<p>Figure 4 shows the skins and their unlock goals. Each <code>Skin</code> holds one <code>UnlockGoal</code>. <code>FreeGoal</code> is always met; the abstract <code>CountGoal</code> implements <code>isMet</code> and <code>progress</code> once, and each of its five subclasses only says which saved total it counts. Adding a new kind of goal therefore takes one small subclass.</p>
+<figure><img src="diagrams/class_skins.png" style="max-height:150mm"><figcaption><b>Figure 4.</b> Class diagram: skins and unlock goals</figcaption></figure>
+
+<h2>4.3 Sequence Diagram</h2>
+<p>Figure 5 follows one frame of the game loop. A Swing timer fires every 16 ms and calls <code>GamePanel.actionPerformed</code>, which asks the session to <code>update()</code>. The session moves the player, lets the spawner queue new warnings, launches any hazard whose warning has run out, then calls <code>update</code> on every object without knowing its type. The collision manager asks each hazard whether it touches the goat; if one does, the hazard's own <code>onCollide</code> decides what happens. Finally the panel repaints: every object draws itself, and the HUD is drawn on top.</p>
+<figure><img src="diagrams/sequence_loop.png"><figcaption><b>Figure 5.</b> Sequence diagram: one frame of the game loop</figcaption></figure>
+<p>Figure 6 shows two shorter interactions. In the first, the goat collects an edelweiss: the final method <code>Pickup.onCollide</code> performs the shared steps (remove, sound, sparkle) and then calls the subclass's <code>apply</code>. In the second, the last heart is lost: the session moves to <code>GAME_OVER</code>, records the run in <code>Save</code>, and compares each skin's goal before and after to find newly unlocked skins.</p>
+<figure><img src="diagrams/sequence_pickup.png" style="max-height:150mm"><figcaption><b>Figure 6.</b> Sequence diagram: collecting a pickup and ending a run</figcaption></figure>
+
+<h2>4.4 Activity Diagram</h2>
+<p>Figure 7 shows the flow of a play session from launch. From the home screen the player may read the help, change settings, change skin, exit or play. A run repeats the frame steps (read input, spawn, move, check collisions, apply hits or pickups, draw) while the goat has hearts left; then the results are shown and saved, new skins are announced, and the player can start again or return home.</p>
+<figure class="tall"><img src="diagrams/activity_run.png"><figcaption><b>Figure 7.</b> Activity diagram: from launch to game over</figcaption></figure>
+
+<h2>4.5 State Diagram</h2>
+<p>A run is controlled by the <code>GameState</code> enumeration (Figure 8). The enum itself defines which moves are legal in its <code>canMoveTo</code> method, and the session refuses any other move with an exception, so the game can never, for example, pause on the game-over screen. Pausing remembers the state it came from, so resuming returns to the countdown or the climb as appropriate.</p>
+<figure><img src="diagrams/state_game.png" style="max-height:120mm"><figcaption><b>Figure 8.</b> State diagram: GameState</figcaption></figure>
+<p>Inside the <code>PLAYING</code> state the Mountain Rage event follows its own cycle (Figure 9). The rage meter fills for about 35 seconds; above 75% the mountain rumbles and the screen shakes. When it is full the mountain roars for 3 seconds and rocks fly in from every side. A 7-second calm follows, with no hazards and a shower of edelweiss, before the meter starts filling again.</p>
+<figure><img src="diagrams/state_rage.png" style="max-height:110mm"><figcaption><b>Figure 9.</b> State diagram: Mountain Rage cycle</figcaption></figure>
+</section>
+
+<!-- ============================================================ 5 ARCHITECTURE -->
+<section class="chapter">
+<h1>5. System Architecture</h1>
+<h2>5.1 High-Level Overview</h2>
+<p>Goatscape follows the Model-View-Controller (MVC) architecture, arranged in layers so that each layer depends only on the layers below it.</p>
+<ul>
+  <li><b>Model.</b> <code>GameSession</code> holds the whole state of one run: the goat, the hazards, pickups, warnings, ice and particles, the score, the timers and the current <code>GameState</code>. It advances everything by one frame in <code>update()</code>. The model contains no Swing code: it receives input as plain numbers and plays sounds through the <code>SoundPlayer</code> interface, which is why it can be tested without a window.</li>
+  <li><b>View.</b> Drawing is spread over small, focused classes. Each <code>GameObject</code> draws itself, <code>HudRenderer</code> draws the score, hearts, meters, banners and overlays, and <code>MountainArt</code> draws the pixel-art backgrounds and sprites. The menu, help and settings screens are Swing panels built on the common base class <code>ScreenPanel</code>.</li>
+  <li><b>Controller.</b> <code>GamePanel</code> runs the 60 fps timer, turns key presses into session input, shows the right buttons for each state and asks the view to draw. <code>GameFrame</code> switches between the screens.</li>
+  <li><b>Services.</b> <code>Save</code> stores progress and settings with Java Preferences (a property list on macOS, the registry on Windows). <code>MusicManager</code> and <code>Sfx</code> play music and synthesised sound effects, and <code>Fonts</code> loads the pixel font.</li>
+</ul>
+<p>Because the dependencies point one way, the model can be reused without the view: the home screen's moving background uses the real <code>HazardSpawner</code> and real <code>Rock</code> objects, and the test suite drives <code>GameSession</code> directly with a silent sound player and a fixed random seed.</p>
+
+<h2>5.2 Component Diagram</h2>
+<figure><img src="diagrams/architecture.png"><figcaption><b>Figure 10.</b> Component diagram: Model-View-Controller layers</figcaption></figure>
+
+<h2>5.3 Runtime and Technology</h2>
+<p><code>App.main</code> creates the <code>GameFrame</code> on the Swing event thread, and the frame shows the home screen. Pressing PLAY replaces it with a new <code>GamePanel</code>, which creates a new <code>GameSession</code>; every run therefore starts from a fresh model. All game updates and drawing happen on the Swing event thread, driven by a <code>javax.swing.Timer</code>, so no locking is needed. Sound clips play on Java Sound's own threads.</p>
+<p class="tcap"><b>Table 5.</b> Technology stack</p>
+<table class="t keep">
+  <tr><th style="width:28%">Concern</th><th>Technology</th></tr>
+  <tr><td>Language</td><td>Java 14+ (switch expressions, functional interfaces, lambdas)</td></tr>
+  <tr><td>User interface and graphics</td><td>Swing (<code>JFrame</code>, <code>JPanel</code>, <code>Timer</code>) and Java 2D (<code>Graphics2D</code>, <code>BufferedImage</code>)</td></tr>
+  <tr><td>Audio</td><td><code>javax.sound.sampled</code>: WAV music and sound effects generated in code</td></tr>
+  <tr><td>Persistence</td><td><code>java.util.prefs.Preferences</code></td></tr>
+  <tr><td>Font</td><td>Jersey 10 pixel font (SIL Open Font License)</td></tr>
+  <tr><td>Testing</td><td>JUnit 5 (Jupiter) console launcher 1.14.5</td></tr>
+  <tr><td>Version control</td><td>Git and GitHub</td></tr>
+  <tr><td>Diagrams</td><td>PlantUML</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 6 IMPLEMENTATION -->
+<section class="chapter">
+<h1>6. Implementation</h1>
+<h2>6.1 Key Classes and Responsibilities</h2>
+<p class="noindent">The program has 46 source files. Table 6 lists the most important classes.</p>
+<p class="tcap"><b>Table 6.</b> Key classes</p>
+<table class="t">
+  <tr><th style="width:24%">Class</th><th style="width:16%">Kind</th><th>Responsibility</th></tr>
+  <tr><td><code>GameSession</code></td><td>Class (model)</td><td>State of one run; advances it one frame at a time; state changes, scoring, Mountain Rage, zones, streaks, game over.</td></tr>
+  <tr><td><code>GameState</code></td><td>Enum</td><td>The five states of a run and the allowed transitions between them.</td></tr>
+  <tr><td><code>GameObject</code></td><td>Abstract class</td><td>Base of everything on the cliff: private position and size, abstract <code>update</code> and <code>draw</code>, bounds and removal.</td></tr>
+  <tr><td><code>Player</code></td><td>Class</td><td>The goat: movement, ice sliding, dash and cooldown, hearts, helmet, invulnerability, dust and after-images.</td></tr>
+  <tr><td><code>Hazard</code></td><td>Abstract class</td><td>Anything that hurts the goat: warning delay, warning sign, launch effect, near-miss check.</td></tr>
+  <tr><td><code>Rock</code>, <code>Pebble</code>, <code>Boulder</code></td><td>Classes</td><td>Falling rocks; boulders bounce between the cliff edges; rocks award CLUTCH for near misses.</td></tr>
+  <tr><td><code>Avalanche</code></td><td>Class</td><td>A wall of snow across the cliff with one safe gap; overrides <code>collidesWith</code>.</td></tr>
+  <tr><td><code>Pickup</code></td><td>Abstract class</td><td>Collectibles; the final <code>onCollide</code> gives shared feedback and calls the abstract <code>apply</code>.</td></tr>
+  <tr><td><code>Edelweiss</code>, <code>Helmet</code>, <code>Hourglass</code>, <code>MysteryCrate</code></td><td>Classes</td><td>Points; one-hit protection; slow motion; a random <code>CrateEffect</code>.</td></tr>
+  <tr><td><code>IcePatch</code>, <code>Particle</code></td><td>Classes</td><td>Slippery ground; short-lived visual effects and floating text.</td></tr>
+  <tr><td><code>Warning</code></td><td>Class</td><td>Holds a hazard and counts down to its launch; delegates drawing to the hazard.</td></tr>
+  <tr><td><code>HazardSpawner</code></td><td>Class (factory)</td><td>Decides when and where hazards and pickups appear and creates them for the current altitude.</td></tr>
+  <tr><td><code>CollisionManager</code></td><td>Class</td><td>Checks the goat against hazards and pickups and lets each object react.</td></tr>
+  <tr><td><code>Collidable</code>, <code>SoundPlayer</code>, <code>UnlockGoal</code></td><td>Interfaces</td><td>Something the goat can touch; something that plays sounds; a goal that unlocks a skin.</td></tr>
+  <tr><td><code>Skin</code></td><td>Enum</td><td>Eight goat looks, each with a label, colour palette, accessory pixels and unlock goal.</td></tr>
+  <tr><td><code>Save</code></td><td>Singleton</td><td>Best results, lifetime totals, selected skin and volumes, stored with Java Preferences.</td></tr>
+  <tr><td><code>MusicManager</code></td><td>Singleton</td><td>Music playback and sound effects; implements <code>SoundPlayer</code>.</td></tr>
+  <tr><td><code>GamePanel</code></td><td>Class (controller)</td><td>Timer, keyboard, per-state buttons, painting of the run.</td></tr>
+  <tr><td><code>HudRenderer</code></td><td>Class (view)</td><td>HUD, rage meter, banners, briefing card, countdown and overlays.</td></tr>
+  <tr><td><code>MenuPanel</code>, <code>ScreenPanel</code>, <code>HelpPanel</code>, <code>SettingsPanel</code></td><td>Classes</td><td>Home screen with live preview and skin picker; abstract base and the two information screens.</td></tr>
+  <tr><td><code>MountainArt</code>, <code>PixelButton</code>, <code>Fonts</code></td><td>Utility classes</td><td>Pixel-art renderer and sprites; pixel-style buttons; font loading.</td></tr>
+</table>
+
+<h2>6.2 Object-Oriented Principles in the Code</h2>
+<h3>Encapsulation</h3>
+<p>Each class hides its data and exposes only the operations that keep it valid. The position and size of every game object are private fields of <code>GameObject</code>; subclasses may move themselves only through the protected <code>moveBy</code>, and other classes may only read them. In <code>Player</code>, the hearts, helmet and invulnerability timer can change only through <code>takeHit</code>, so the rule "the helmet absorbs the first hit" cannot be bypassed.</p>
+<pre><span class="k">public abstract class</span> GameObject {
+    <span class="k">private double</span> x, y;
+    <span class="k">private final int</span> width, height;
+    <span class="k">private boolean</span> removed;
+
+    <span class="k">public double</span> getX() { <span class="k">return</span> x; }
+    <span class="k">protected void</span> moveBy(<span class="k">double</span> dx, <span class="k">double</span> dy) { x += dx; y += dy; }
+    <span class="k">public void</span> remove() { removed = <span class="k">true</span>; }
+    <span class="c">// ...</span>
+}
+
+<span class="c">// Player.java: the only way to change hearts and the helmet</span>
+<span class="k">public</span> HitResult takeHit() {
+    <span class="k">if</span> (helmet) {
+        helmet = <span class="k">false</span>;
+        invuln = HELMET_INVULN;
+        <span class="k">return</span> HitResult.BLOCKED_BY_HELMET;
+    }
+    lives--;
+    <span class="k">if</span> (lives &lt;= 0) <span class="k">return</span> HitResult.OUT_OF_HEARTS;
+    invuln = HIT_INVULN;
+    <span class="k">return</span> HitResult.LOST_HEART;
+}</pre>
+<p class="codecap"><b>Listing 1.</b> Encapsulation in <code>GameObject</code> and <code>Player</code></p>
+
+<h3>Inheritance</h3>
+<p>Shared state and behaviour live in base classes and are reused by subclasses. <code>Rock</code> inherits position, bounds and removal from <code>GameObject</code> and the hazard contract from <code>Hazard</code>. <code>Pebble</code> and <code>Boulder</code> extend <code>Rock</code> and change only what makes them different: their warning time, and for the boulder its louder entrance.</p>
+<pre><span class="k">public abstract class</span> Hazard <span class="k">extends</span> GameObject <span class="k">implements</span> Collidable { ... }
+<span class="k">public class</span> Rock <span class="k">extends</span> Hazard { ... }
+
+<span class="k">public class</span> Boulder <span class="k">extends</span> Rock {
+    <span class="k">public static final double</span> SPEED_FACTOR = 0.8;
+    <span class="c">// constructor passes everything to Rock</span>
+    <span class="c">// more time to see it coming</span>
+    @Override <span class="k">public int</span> warningDelay() { <span class="k">return</span> 70; }
+    @Override <span class="k">public void</span> onLaunch(GameSession s) { s.rumble(<span class="k">true</span>); }
+}</pre>
+<p class="codecap"><b>Listing 2.</b> Inheritance in the hazard hierarchy</p>
+
+<h3>Polymorphism</h3>
+<p>The game loop, the drawing code and the collision code each handle every object through a base type, and Java calls the right subclass method at run time. The session updates hazards, ice and pickups in one loop; the panel draws everything in one loop; and the collision manager asks each hazard <code>collidesWith</code>. The avalanche overrides that method so that its safe gap does not hurt, without the collision manager knowing avalanches exist.</p>
+<pre><span class="c">// GameSession.updateGame(): each object moves in its own way</span>
+<span class="k">for</span> (GameObject o : movingObjects()) o.update(<span class="k">this</span>, ws);
+
+<span class="c">// GamePanel.paintComponent(): every object draws itself</span>
+<span class="k">for</span> (GameObject o : session.drawList()) o.draw(g2d, session.tick());
+
+<span class="c">// CollisionManager.check()</span>
+<span class="k">for</span> (Hazard h : session.getHazards()) {
+    <span class="k">if</span> (!h.isRemoved() &amp;&amp; h.collidesWith(body)) { h.onCollide(session); <span class="k">break</span>; }
+}
+
+<span class="c">// Avalanche overrides the default rectangle test: only the two snow walls hit</span>
+@Override
+<span class="k">public boolean</span> collidesWith(Rectangle r) {
+    <span class="k">int</span> top = (<span class="k">int</span>) getY() + 16, h = HEIGHT - 24;
+    <span class="k">return</span> r.intersects(<span class="k">new</span> Rectangle(left(), top, gapX - left(), h))
+        || r.intersects(<span class="k">new</span> Rectangle(gapX + gapW, top, right() - gapX - gapW, h));
+}</pre>
+<p class="codecap"><b>Listing 3.</b> Polymorphic update, draw and collision</p>
+
+<h3>Abstraction</h3>
+<p>Abstract classes and interfaces describe <i>what</i> an object can do and leave <i>how</i> to the subclasses. <code>Hazard</code> declares that every hazard has a warning delay, draws a warning sign and makes an entrance, without saying how. The <code>Collidable</code> interface reduces "something the goat can touch" to two methods, with a sensible default for the overlap test. The <code>SoundPlayer</code> interface hides the whole audio system behind one method, and <code>UnlockGoal</code> hides how each skin's goal is measured.</p>
+<pre><span class="k">public abstract class</span> Hazard <span class="k">extends</span> GameObject <span class="k">implements</span> Collidable {
+    <span class="k">public abstract int</span> warningDelay();
+    <span class="k">public abstract void</span> drawWarning(Graphics2D g, <span class="k">double</span> timeLeft);
+    <span class="k">public abstract void</span> onLaunch(GameSession session);
+    <span class="k">public void</span> checkNearMiss(GameSession session, Rectangle playerBody) { }
+}
+
+<span class="k">public interface</span> Collidable {
+    Rectangle getBounds();
+    <span class="k">default boolean</span> collidesWith(Rectangle playerBounds) {
+        <span class="k">return</span> getBounds().intersects(playerBounds);
+    }
+    <span class="k">void</span> onCollide(GameSession session);
+}
+
+@FunctionalInterface
+<span class="k">public interface</span> SoundPlayer { <span class="k">void</span> playSFX(String name); }</pre>
+<p class="codecap"><b>Listing 4.</b> Abstraction through abstract classes and interfaces</p>
+
+<h2>6.3 Design Patterns</h2>
+<p class="tcap"><b>Table 7.</b> Design patterns used</p>
+<table class="t">
+  <tr><th style="width:20%">Pattern</th><th style="width:30%">Where</th><th>Problem it solves</th></tr>
+  <tr><td>Factory Method</td><td><code>HazardSpawner.createRock</code>, <code>createPickup</code>, <code>createAvalanche</code>, <code>createRoarRock</code></td><td>The rules for which kind of rock or pickup to make, how big and how fast, live in one place instead of being spread through the game loop.</td></tr>
+  <tr><td>Template Method</td><td><code>Pickup.onCollide</code> (final) calls abstract <code>apply</code></td><td>Every pickup gives the same feedback when collected; subclasses supply only their effect and cannot forget the shared steps.</td></tr>
+  <tr><td>Singleton</td><td><code>Save.get()</code>, <code>MusicManager.getInstance()</code></td><td>There is one save file and one audio system, so every screen must share one instance.</td></tr>
+  <tr><td>State</td><td><code>GameState</code> enum with <code>canMoveTo</code></td><td>Legal transitions are defined in one place and illegal ones are rejected.</td></tr>
+  <tr><td>Strategy / Dependency Injection</td><td><code>SoundPlayer</code>, <code>Random</code> and <code>Save</code> passed to <code>GameSession</code></td><td>The same model runs with real audio in the game and silently, with a fixed random seed, in tests.</td></tr>
+</table>
+<pre><span class="c">// Template Method: Pickup.java</span>
+@Override
+<span class="k">public final void</span> onCollide(GameSession session) {
+    remove();
+    session.sound(<span class="s">"pickup"</span>);
+    session.burst(labelX(), getY() + SIZE / 2.0, SPARKLE, 14, 4);
+    apply(session);                         <span class="c">// the step each subclass fills in</span>
+}
+<span class="k">protected abstract void</span> apply(GameSession session);
+
+<span class="c">// Edelweiss.java</span>
+@Override
+<span class="k">protected void</span> apply(GameSession session) {
+    <span class="k">boolean</span> doubled = session.hasEffect(CrateEffect.DOUBLE_POINTS);
+    <span class="k">int</span> pts = doubled ? 2 * POINTS : POINTS;
+    session.addBonus(pts);
+    session.countEdelweiss();
+}</pre>
+<p class="codecap"><b>Listing 5.</b> Template Method in the pickups</p>
+<pre><span class="c">// Factory Method: HazardSpawner.java</span>
+<span class="k">public</span> Rock createRock(<span class="k">int</span> alt, <span class="k">int</span> left, <span class="k">int</span> right,
+                       <span class="k">boolean</span> bigRocks, <span class="k">boolean</span> fastRocks) {
+    <span class="k">double</span> r = rand.nextDouble();
+    <span class="k">double</span> fall = fallSpeed(alt) * (fastRocks ? 1.4 : 1);
+    <span class="k">if</span> (alt &gt;= BOULDER_ALT &amp;&amp; r &lt; 0.10) {
+        <span class="c">// ... size and sideways speed</span>
+        <span class="k">return new</span> Boulder(rockX(left, right, w), -h, w, h,
+                           fall * Boulder.SPEED_FACTOR, vx);
+    }
+    <span class="k">if</span> (r &lt; 0.42) {
+        <span class="k">return new</span> Pebble(rockX(left, right, w), -h, w, h,
+                          fall * Pebble.SPEED_FACTOR);
+    }
+    <span class="k">return new</span> Rock(rockX(left, right, w), -h, w, h, fall, 0);
+}</pre>
+<p class="codecap"><b>Listing 6.</b> Factory Method in the hazard spawner</p>
+<pre><span class="c">// Singleton: Save.java</span>
+<span class="k">public final class</span> Save {
+    <span class="k">private static</span> Save instance;
+    <span class="k">private final</span> Preferences prefs;
+    <span class="k">private</span> Save(Preferences prefs) { <span class="k">this</span>.prefs = prefs; }
+
+    <span class="k">public static synchronized</span> Save get() {
+        <span class="k">if</span> (instance == <span class="k">null</span>)
+            instance = <span class="k">new</span> Save(Preferences.userRoot().node(<span class="s">"goatscape"</span>));
+        <span class="k">return</span> instance;
+    }
+}
+
+<span class="c">// State: GameState.java</span>
+<span class="k">public boolean</span> canMoveTo(GameState next) {
+    <span class="k">return switch</span> (<span class="k">this</span>) {
+        <span class="k">case</span> BRIEFING  -&gt; next == COUNTDOWN;
+        <span class="k">case</span> COUNTDOWN -&gt; next == PLAYING || next == PAUSED;
+        <span class="k">case</span> PLAYING   -&gt; next == PAUSED || next == GAME_OVER;
+        <span class="k">case</span> PAUSED    -&gt; next == COUNTDOWN || next == PLAYING;
+        <span class="k">case</span> GAME_OVER -&gt; <span class="k">false</span>;
+    };
+}
+
+<span class="c">// Dependency injection: GamePanel gives the session real services ...</span>
+session = <span class="k">new</span> GameSession(Save.get().skin(), music, <span class="k">new</span> Random(),
+                          Save.get(), showBriefing);
+<span class="c">// ... while a test gives it a silent sound player and a fixed seed</span>
+<span class="k">new</span> GameSession(Skin.CLASSIC, name -&gt; { }, <span class="k">new</span> Random(1), save, <span class="k">false</span>);</pre>
+<p class="codecap"><b>Listing 7.</b> Singleton, State and dependency injection</p>
+
+<h2>6.4 Game Content</h2>
+<p>The skins show how the design supports new content. Each skin is one line in the <code>Skin</code> enum, and each goal type is a small subclass of <code>CountGoal</code> that only says which saved number it counts. Table 8 lists the skins and their goals, and Figure 4 shows their classes.</p>
+<p class="tcap"><b>Table 8.</b> Goat skins and unlock goals</p>
+<table class="t keep">
+  <tr><th style="width:22%">Skin</th><th style="width:30%">Unlock goal</th><th>Look</th></tr>
+  <tr><td>CLASSIC</td><td>Free</td><td>The default white goat</td></tr>
+  <tr><td>RED SCARF</td><td>Reach 100 m</td><td>Red knitted scarf</td></tr>
+  <tr><td>DRIP</td><td>Play 10 runs</td><td>Pixel shades and a gold chain</td></tr>
+  <tr><td>SHADOW</td><td>Reach 250 m</td><td>Dark coat with golden eyes</td></tr>
+  <tr><td>COZY</td><td>Collect 25 edelweiss</td><td>Lavender coat and pink beanie</td></tr>
+  <tr><td>FROGGY</td><td>Dash 100 times</td><td>Green frog hat with eyes</td></tr>
+  <tr><td>VAPORWAVE</td><td>Survive a Mountain Roar</td><td>Pink and cyan coat</td></tr>
+  <tr><td>GOATED</td><td>Reach 500 m</td><td>Golden coat with sparkles</td></tr>
+</table>
+<p>Difficulty rises with altitude. The base fall speed is 4.5 pixels per frame plus 1 for every 100 m, up to a limit of 10.5, and rocks appear up to 2.2 times as often. The climb passes through four zones, each with its own colours: Pine Forest (0 m), Red Cliffs (150 m), Snowfields (350 m, with more ice) and Starry Summit (600 m). Mystery crates hold one of seven effects: speed boost, double points, extra heart or free helmet (good), or reversed controls, bigger rocks or faster rocks (bad), with a 60% chance of a good one.</p>
+</section>
+
+<!-- ============================================================ 7 TESTING -->
+<section class="chapter">
+<h1>7. Testing</h1>
+<h2>7.1 Test Strategy</h2>
+<p>Testing was done at three levels. <b>Unit tests</b> check single classes, such as <code>Player</code>, <code>GameState</code>, <code>HazardSpawner</code>, <code>Save</code> and the unlock goals, in isolation. <b>Integration tests</b> drive a whole <code>GameSession</code>, so the session, player, spawner, collision manager, hazards, pickups and save store work together exactly as in the game. <b>System tests</b> were manual play-throughs of every screen on macOS, checking the visuals, controls and sound.</p>
+<p>The automated tests use JUnit 5 and run headless (<code>-Djava.awt.headless=true</code>), which is possible because the model has no Swing code. Each test gets a fresh session with a silent <code>SoundPlayer</code> and a fixed random seed, so results are repeatable, and <code>Save</code> is pointed at a separate Preferences node (<code>goatscape-test</code>) so tests never touch the player's real progress. The suite is run with:</p>
+<pre>javac -d out -cp lib/junit-platform-console-standalone-1.14.5.jar \
+      src/*.java test/*.java
+java -Djava.awt.headless=true \
+     -jar lib/junit-platform-console-standalone-1.14.5.jar \
+     execute -cp out:src --scan-classpath</pre>
+<p class="tcap"><b>Table 9.</b> Test classes</p>
+<table class="t keep">
+  <tr><th style="width:26%">Test class</th><th class="c" style="width:9%">Tests</th><th style="width:15%">Level</th><th>What it covers</th></tr>
+  <tr><td><code>PlayerTest</code></td><td class="c">11</td><td>Unit</td><td>Hearts, helmet, invulnerability, walking, ice, clamping, dash</td></tr>
+  <tr><td><code>GameStateTest</code></td><td class="c">5</td><td>Unit</td><td>Allowed and forbidden state transitions</td></tr>
+  <tr><td><code>HazardSpawnerTest</code></td><td class="c">8</td><td>Unit</td><td>Rock kinds by altitude, speeds, positions, avalanche gaps, pickups</td></tr>
+  <tr><td><code>SaveTest</code></td><td class="c">5</td><td>Unit</td><td>Singleton, best results, volume limits, reset, skin unlocks</td></tr>
+  <tr><td><code>UnlockGoalTest</code></td><td class="c">6</td><td>Unit</td><td>Goal types, progress, descriptions, skin data</td></tr>
+  <tr><td><code>MysteryCrateTest</code></td><td class="c">3</td><td>Unit / integration</td><td>Crate effects and their timers</td></tr>
+  <tr><td><code>GameSessionTest</code></td><td class="c">17</td><td>Integration</td><td>Countdown, pause, dash, hits, pickups, avalanche gap, scoring, game over, long random run</td></tr>
+  <tr><td><code>FunFeaturesTest</code></td><td class="c">6</td><td>Integration</td><td>CLUTCH, scream, streaks, quips, lifetime stats, skin unlock at game over</td></tr>
+  <tr><td><b>Total</b></td><td class="c"><b>61</b></td><td></td><td><span class="pass">61 passed, 0 failed</span></td></tr>
+</table>
+
+<h2>7.2 Unit Test Cases</h2>
+<p class="tcap"><b>Table 10.</b> Unit test cases</p>
+<table class="t">
+  <tr><th style="width:9%">ID</th><th style="width:38%">Test case</th><th>Expected result</th><th class="c" style="width:9%">Result</th></tr>
+  <tr class="grp"><td colspan="4"><b>PlayerTest</b></td></tr>
+  <tr><td>UT-01</td><td>A new goat has 3 hearts and no helmet</td><td>Lives = 3, no helmet</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-02</td><td>A hit without a helmet costs a heart</td><td><code>LOST_HEART</code>, lives = 2, goat invulnerable</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-03</td><td>A helmet blocks one hit, then is gone</td><td><code>BLOCKED_BY_HELMET</code>, lives unchanged, helmet removed</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-04</td><td>The third hit is out of hearts</td><td><code>OUT_OF_HEARTS</code></td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-05</td><td>Invincibility wears off after <code>HIT_INVULN</code> frames</td><td>Not invulnerable after that many ticks</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-06</td><td>Extra hearts never go above the maximum</td><td>Lives stay at 3</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-07</td><td>Walking moves at the given speed and turns the goat</td><td>Moves 8 px per step and faces the direction of travel</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-08</td><td>On ice the goat keeps sliding after the key is released</td><td>Goat still moves with no input</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-09</td><td>Clamping keeps the goat on the cliff</td><td>Position forced inside the cliff edges</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-10</td><td>Dashing makes the goat untouchable, then needs a cooldown</td><td>Invulnerable while dashing; second dash refused until cooldown ends</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-11</td><td>A dash with no direction goes the way the goat faces</td><td>Goat moves in its facing direction</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>GameStateTest</b></td></tr>
+  <tr><td>UT-12</td><td>Briefing only leads to countdown</td><td>Only <code>COUNTDOWN</code> allowed</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-13</td><td>Countdown leads to playing or pause</td><td><code>PLAYING</code>, <code>PAUSED</code> allowed; <code>GAME_OVER</code> refused</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-14</td><td>Playing can pause or end</td><td><code>PAUSED</code>, <code>GAME_OVER</code> allowed; <code>BRIEFING</code> refused</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-15</td><td>Paused resumes</td><td><code>PLAYING</code>, <code>COUNTDOWN</code> allowed; <code>GAME_OVER</code> refused</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-16</td><td>Game over is final</td><td>No transition allowed</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>HazardSpawnerTest</b></td></tr>
+  <tr><td>UT-17</td><td>Every rock starts above the cliff and inside its edges</td><td>y &lt; 0; left &le; x and x + width &le; right</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-18</td><td>No boulders below 120 m</td><td>No <code>Boulder</code> in many draws at low altitude</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-19</td><td>The avalanche's gap fits inside the cliff</td><td>Gap within the cliff edges</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-20</td><td>FASTER ROCKS makes rocks 40% faster</td><td>Speed &times; 1.4</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-21</td><td>Rocks fall faster higher up, up to a limit</td><td>Faster at 300 m than at 0 m; same at 600 m and 5,000 m</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-22</td><td>Higher up, the factory makes all three kinds of rock</td><td>Pebble, Rock and Boulder all produced</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-23</td><td>Never a helmet for a goat already wearing one</td><td>No <code>Helmet</code> created</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-24</td><td>Pebbles fall faster than rocks, boulders slower</td><td>Pebble &gt; Rock &gt; Boulder speed</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>SaveTest</b></td></tr>
+  <tr><td>UT-25</td><td>Save is a singleton</td><td>Same instance returned</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-26</td><td>Only better runs replace the best score and altitude</td><td>Best = 500 and 120 m after runs (500, 80) and (300, 120); runs = 2</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-27</td><td>Volume levels stay between 0 and 10</td><td>15 &rarr; 10, &minus;3 &rarr; 0</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-28</td><td>Resetting progress keeps the volume settings</td><td>Scores and runs = 0; music level unchanged</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-29</td><td>Skins unlock at their altitude; a locked skin falls back to CLASSIC</td><td>SCARF locked until 100 m; selecting it early gives CLASSIC</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>UnlockGoalTest</b></td></tr>
+  <tr><td>UT-30</td><td>Each kind of goal counts its own saved number</td><td>Altitude, runs, edelweiss, dash and roar goals met independently</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-31</td><td>Progress never goes past 100%</td><td>Progress = 1.0, text "100 / 100"</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-32</td><td>Goals describe themselves for the home screen</td><td>"REACH 250 m", "PLAY 10 RUNS", etc.</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-33</td><td>Only CLASSIC is unlocked on a fresh save</td><td>All other skins locked</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-34</td><td>Skin names are unique, and Golden is now GOATED</td><td>8 unique labels</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-35</td><td>Every accessory pixel fits on the goat sprite</td><td>All accessory coordinates inside the sprite</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>MysteryCrateTest</b></td></tr>
+  <tr><td>UT-36</td><td>Both good and bad effects come up</td><td>All seven effects appear over 2,000 rolls</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-37</td><td>Timed effects run out</td><td>SPEED BOOST cleared after its duration</td><td class="c pass">Pass</td></tr>
+  <tr><td>UT-38</td><td>No extra heart at full hearts, no helmet when already wearing one</td><td>EXTRA HEART and FREE HELMET never rolled when useless</td><td class="c pass">Pass</td></tr>
+</table>
+
+<h2>7.3 Integration Test Cases</h2>
+<p class="noindent">These tests run a real <code>GameSession</code> frame by frame, so several classes cooperate in each one.</p>
+<p class="tcap"><b>Table 11.</b> Integration test cases</p>
+<table class="t">
+  <tr><th style="width:9%">ID</th><th style="width:38%">Test case</th><th>Expected result</th><th class="c" style="width:9%">Result</th></tr>
+  <tr class="grp"><td colspan="4"><b>GameSessionTest</b></td></tr>
+  <tr><td>IT-01</td><td>The briefing card waits until the player presses START</td><td>State stays <code>BRIEFING</code> until <code>startCountdown()</code></td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-02</td><td>The 3-2-1 countdown leads into the climb</td><td><code>PLAYING</code> after exactly 150 frames; "go" sound played</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-03</td><td>Pause freezes the climb and resumes where it left off</td><td>Score unchanged over 200 paused frames; then <code>PLAYING</code> again</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-04</td><td>Pausing during the countdown resumes the countdown</td><td>Back to <code>COUNTDOWN</code></td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-05</td><td>You can't pause the briefing or the game-over screen</td><td>Pause ignored on the briefing card</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-06</td><td>Dashing only works during the climb</td><td>Dash refused in the countdown, accepted once playing</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-07</td><td>Altitude and score rise as the goat climbs</td><td>Altitude = 10 m after 100 frames; score &ge; 100</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-08</td><td>Hazard warnings drop the hazard when they run out</td><td>Pebble launched on exactly its warning delay, not before</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-09</td><td>A rock landing on the goat costs a heart and shatters</td><td>Lives = 2, rock removed, "hit" sound played</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-10</td><td>A helmet saves the goat from one rock</td><td>Lives = 3, helmet gone</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-11</td><td>No damage while dashing</td><td>Lives = 3</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-12</td><td>Standing in the avalanche's gap is safe; anywhere else is a hit</td><td>No hit in the gap; a heart lost outside it</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-13</td><td>Each pickup type does something different (polymorphism)</td><td>Points added, helmet given, slow motion started; all three removed</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-14</td><td>Edelweiss is worth 250, or 500 with DOUBLE POINTS</td><td>Bonus +250 / +500</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-15</td><td>The hourglass halves the climbing speed</td><td>About 5 m climbed in 100 frames instead of 10</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-16</td><td>Losing the last heart ends the run and saves the score</td><td><code>GAME_OVER</code>; bleat played; score saved</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-17</td><td>A long random run never crashes and keeps the goat on the cliff</td><td>No exception; goat always inside the cliff</td><td class="c pass">Pass</td></tr>
+  <tr class="grp"><td colspan="4"><b>FunFeaturesTest</b></td></tr>
+  <tr><td>IT-18</td><td>A rock that just misses earns CLUTCH +50 once it is past</td><td>Clutch count = 1, score +50, no heart lost, awarded once</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-19</td><td>No CLUTCH while dashing through</td><td>Clutch count = 0</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-20</td><td>The scream plays the bleat, then needs a cooldown</td><td>One bleat for two presses; another after the cooldown</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-21</td><td>The no-hit streak counts up and resets on a hit</td><td>100 frames, then 0 after a hit</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-22</td><td>Game over shows a quip and saves dashes and edelweiss</td><td>Quip not empty; lifetime dashes and edelweiss = 1</td><td class="c pass">Pass</td></tr>
+  <tr><td>IT-23</td><td>The 10th run unlocks DRIP and shows it on the game-over screen</td><td>DRIP unlocked and listed as new</td><td class="c pass">Pass</td></tr>
+</table>
+<p class="tcap"><b>Table 12.</b> Manual system test cases (macOS, JDK 26)</p>
+<table class="t">
+  <tr><th style="width:9%">ID</th><th style="width:38%">Steps</th><th>Expected result</th><th class="c" style="width:9%">Result</th></tr>
+  <tr><td>ST-01</td><td>Launch the game</td><td>Home screen with stats, skin picker and moving preview (Figure 11)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-02</td><td>Open How to Play, then Settings; change volume; go back</td><td>Screens shown; volume saved (Figures 12&ndash;13)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-03</td><td>Press PLAY, then START CLIMB</td><td>Briefing card, then 3-2-1 countdown (Figures 14&ndash;15)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-04</td><td>Climb, dodging rocks and collecting pickups</td><td>Warnings appear before rocks; score rises (Figure 16)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-05</td><td>Press Esc, then RESUME</td><td>Game freezes, then continues (Figure 17)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-06</td><td>Keep climbing until the rage meter fills; reach 300 m</td><td>Mountain roars; avalanches with a safe gap appear (Figures 18&ndash;19)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-07</td><td>Lose all hearts; press PLAY AGAIN</td><td>Game-over screen with results; a new run starts (Figure 20)</td><td class="c pass">Pass</td></tr>
+  <tr><td>ST-08</td><td>Close and relaunch the game</td><td>Best score, runs and skin are kept</td><td class="c pass">Pass</td></tr>
+</table>
+
+<h2>7.4 Execution Results</h2>
+<p>Figure 21 at the end of this section shows the console output of the automated test run: all 61 tests in 8 test classes passed in about 0.3 seconds. Figures 11 to 20 are screenshots of the running game, captured from the real game windows.</p>
+<div class="shots">
+  <figure><img src="screenshots/01-home.png"><figcaption><b>Figure 11.</b> Home screen</figcaption></figure>
+  <figure><img src="screenshots/02-how-to-play.png"><figcaption><b>Figure 12.</b> How to Play</figcaption></figure>
+  <figure><img src="screenshots/03-settings.png"><figcaption><b>Figure 13.</b> Settings</figcaption></figure>
+  <figure><img src="screenshots/04-briefing.png"><figcaption><b>Figure 14.</b> Briefing card</figcaption></figure>
+  <figure><img src="screenshots/05-countdown.png"><figcaption><b>Figure 15.</b> Countdown</figcaption></figure>
+  <figure><img src="screenshots/06-gameplay.png"><figcaption><b>Figure 16.</b> Climbing, with rock warnings at the top</figcaption></figure>
+</div>
+<div class="shots">
+  <figure><img src="screenshots/07-paused.png"><figcaption><b>Figure 17.</b> Paused</figcaption></figure>
+  <figure><img src="screenshots/08-roar.png"><figcaption><b>Figure 18.</b> The Mountain Roars (Red Cliffs zone)</figcaption></figure>
+  <figure><img src="screenshots/09-avalanche.png"><figcaption><b>Figure 19.</b> Avalanche with its safe gap, and a CLUTCH bonus (Snowfields)</figcaption></figure>
+  <figure><img src="screenshots/10-game-over.png"><figcaption><b>Figure 20.</b> Game over</figcaption></figure>
+</div>
+<figure class="tall"><img src="screenshots/11-junit-results.png"><figcaption><b>Figure 21.</b> JUnit 5 test run: 61 tests successful, 0 failed</figcaption></figure>
+</section>
+
+<!-- ============================================================ 8 CONCLUSION -->
+<section class="chapter">
+<h1>8. Conclusion</h1>
+<h2>8.1 Achievements</h2>
+<p>The project met its objectives. Goatscape is a complete, polished arcade game with five hazard types, four pickups, mystery crates, four altitude zones, the Mountain Rage event, eight unlockable skins and saved progress. Its structure demonstrates all four object-oriented principles in working code: private state behind small public interfaces, a three-level inheritance hierarchy, polymorphic update, drawing and collision, and abstraction through abstract classes and interfaces. Five design patterns are used where they solve real problems. The Model-View-Controller separation made it possible to test the game rules without a window, and 61 automated tests pass. The design also proved its worth during development: new hazards, pickups, crate effects and skin goals were added late in the project without changing the game loop or the collision code.</p>
+
+<h2>8.2 Limitations</h2>
+<ul>
+  <li>The game is single-player only and keeps scores on the local machine; there is no online leaderboard.</li>
+  <li>Only keyboard and mouse are supported; there is no gamepad or touch input.</li>
+  <li>The game is run from source with a Java Development Kit; there is no packaged installer or executable.</li>
+  <li>Collision uses rectangles, so a rock's corner can occasionally count as a hit or a miss a pixel early.</li>
+  <li>The views are drawn with Swing and Java 2D, which do not use the graphics card as fully as a game engine, so very large full-screen windows on slow machines may drop frames.</li>
+  <li>The user interface and its tests have been checked manually rather than by automated UI tests.</li>
+</ul>
+
+<h2>8.3 Future Improvements</h2>
+<ul>
+  <li>Package the game as a runnable JAR and native installers with <code>jpackage</code>.</li>
+  <li>Add an online leaderboard and daily challenge runs with a shared random seed.</li>
+  <li>Add new hazards (such as eagles or falling icicles) and new zones, which the current design supports with one subclass each.</li>
+  <li>Add gamepad support and remappable keys for accessibility.</li>
+  <li>Use pixel-accurate collision masks for rocks.</li>
+  <li>Add achievements and more skins, and a short tutorial run for first-time players.</li>
+  <li>Port the view layer to a game library such as LibGDX for mobile and better performance, reusing the model unchanged.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 9 REFERENCES -->
+<section class="chapter">
+<h1>9. References</h1>
+<div style="line-height:2" class="refs">
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Bloch, J. (2018). <i>Effective Java</i> (3rd ed.). Addison-Wesley.</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Cadigan-Fried, S. (2024). <i>Jersey 10</i> [Typeface]. Google Fonts. SIL Open Font License 1.1. https://fonts.google.com/specimen/Jersey+10</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Fowler, M. (2003). <i>UML distilled: A brief guide to the standard object modeling language</i> (3rd ed.). Addison-Wesley.</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Gamma, E., Helm, R., Johnson, R., &amp; Vlissides, J. (1994). <i>Design patterns: Elements of reusable object-oriented software</i>. Addison-Wesley.</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">JUnit Team. (2025). <i>JUnit 5 user guide</i>. https://junit.org/junit5/docs/current/user-guide/</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Nystrom, R. (2014). <i>Game programming patterns</i>. Genever Benning. https://gameprogrammingpatterns.com/</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Object Management Group. (2017). <i>OMG Unified Modeling Language (UML), version 2.5.1</i>. https://www.omg.org/spec/UML/2.5.1</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Oracle. (n.d.). <i>Creating a GUI with Swing</i> [The Java Tutorials]. https://docs.oracle.com/javase/tutorial/uiswing/</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Oracle. (n.d.). <i>Java Platform, Standard Edition API specification</i>: packages <code>javax.swing</code>, <code>java.awt</code>, <code>javax.sound.sampled</code> and <code>java.util.prefs</code>. https://docs.oracle.com/en/java/javase/</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">PlantUML. (n.d.). <i>PlantUML language reference guide</i>. https://plantuml.com/</p>
+<p class="noindent" style="padding-left:0.5in;text-indent:-0.5in">Sommerville, I. (2016). <i>Software engineering</i> (10th ed.). Pearson.</p>
+</div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+@startuml state_game
+!include _style.iuml
+!pragma layout smetana
+skinparam StateBorderColor #3a4a5c
+skinparam StateFontStyle bold
+skinparam StateAttributeFontSize 11
+skinparam StateStartColor #3f8a35
+skinparam StateEndColor #a3202c
+title GameState: the states of one run
+state BRIEFING #e8f1f9 : how-to-play card
+state COUNTDOWN #fff4d6 : 3-2-1, no hazards
+state PLAYING #eaf6e4 : climbing, hazards spawn
+state PAUSED #eef2f6 : world frozen
+state GAME_OVER #fdecee : score, quip, unlocks saved
+[*] --> BRIEFING : PLAY pressed
+BRIEFING --> COUNTDOWN : START CLIMB / Enter
+COUNTDOWN --> PLAYING : countdown reaches 0
+COUNTDOWN --> PAUSED : Esc / P
+PLAYING --> PAUSED : Esc / P
+PAUSED --> COUNTDOWN : resume\n(paused in countdown)
+PAUSED --> PLAYING : resume\n(paused while playing)
+PLAYING --> GAME_OVER : last heart lost
+GAME_OVER --> [*] : Play again (new run) or Menu
+@enduml

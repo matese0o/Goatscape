@@ -1,0 +1,24 @@
+skinparam dpi 170
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName "Helvetica Neue"
+skinparam defaultFontSize 12
+skinparam defaultFontColor #1f2933
+skinparam TitleFontSize 17
+skinparam TitleFontStyle bold
+skinparam TitleFontColor #5a3a20
+skinparam ArrowColor #4a5868
+skinparam ArrowThickness 1.2
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #4a5868
+skinparam BackgroundColor #ffffff
+skinparam NoteBackgroundColor #fff8dc
+skinparam NoteBorderColor #d9b44a
+skinparam NoteFontSize 11
+skinparam LegendBackgroundColor #fbfbfc
+skinparam LegendBorderColor #c9d1db
+skinparam LegendFontSize 11
+skinparam PackageBorderColor #9aa7b6
+skinparam PackageFontColor #3a4a5c
+skinparam PackageFontStyle bold
+skinparam PackageStyle rectangle

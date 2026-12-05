@@ -1,0 +1,70 @@
+@startuml sequence_loop
+!include _style.iuml
+skinparam ParticipantBorderColor #3a4a5c
+skinparam ParticipantBackgroundColor #ffffff
+skinparam ParticipantFontStyle bold
+skinparam SequenceLifeLineBorderColor #9aa7b6
+skinparam SequenceGroupBorderColor #9aa7b6
+skinparam SequenceGroupBackgroundColor #eef2f6
+skinparam SequenceGroupHeaderFontColor #3a4a5c
+skinparam SequenceBoxBorderColor #c9d1db
+skinparam SequenceBoxFontStyle bold
+skinparam SequenceBoxFontColor #5b6470
+skinparam SequenceDividerBackgroundColor #eef2f6
+skinparam ActivationBackgroundColor #ffe3a3
+skinparam ActivationBorderColor #b8892a
+skinparam SequenceMessageAlign left
+autonumber "<b>0."
+title One frame of the game loop (every 16 ms)
+box "Controller" #fff7e6
+  participant "Swing Timer" as T
+  participant GamePanel as GP
+end box
+box "Model" #eef8ea
+  participant GameSession as GS
+  participant Player as PL
+  participant HazardSpawner as HS
+  participant Warning as W
+  participant "hazard : Hazard" as H #fff4d6
+  participant CollisionManager as CM
+end box
+box "Services / View" #f2edfb
+  participant "SoundPlayer" as SP #eaf6e4
+  participant HudRenderer as HUD
+end box
+
+T -> GP : actionPerformed()
+GP -> GS ++ : update()
+GS -> PL : update(session, worldSpeed)
+PL -> PL : move(ix, iy, onIce, speed)
+GS -> HS : spawn(session, altitude, worldSpeed)
+HS --> GS : addWarning(new Warning(rock))
+loop each warning
+  GS -> W : tick(worldSpeed)
+  opt warning is ready
+    GS -> H : onLaunch(session)
+    H -> SP : rumble sound
+  end
+end
+loop each object on the cliff
+  GS -> H : update(session, worldSpeed)
+  note right of H : polymorphic: Rock falls and bounces,\nAvalanche slides, Pickup and IcePatch scroll
+end
+GS -> CM ++ : check(session)
+CM -> H : collidesWith(playerBounds)
+opt hit and goat not invulnerable
+  CM -> H : onCollide(session)
+  H -> GS : hurtPlayer()
+  GS -> PL : takeHit()
+  PL --> GS : HitResult
+  GS -> SP : playSFX("hit")
+end
+deactivate CM
+deactivate GS
+== Draw ==
+GP -> GP : repaint() → paintComponent(g)
+loop each GameObject in drawList()
+  GP -> H : draw(g, tick)
+end
+GP -> HUD : render(g, session, w, h)
+@enduml

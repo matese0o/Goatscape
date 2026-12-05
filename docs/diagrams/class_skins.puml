@@ -1,0 +1,62 @@
+@startuml class_skins
+!include _style.iuml
+!include _class.iuml
+!pragma layout smetana
+title Skins and unlock goals
+class Save <<singleton>> {
+  + bestAltitude() : int
+  + runs() : int
+  + totalEdelweiss() : int
+  + totalDashes() : int
+  + roarsSurvived() : int
+  + skin() : Skin
+}
+enum Skin <<enum>> {
+  CLASSIC, SCARF, DRIP, SHADOW,
+  COZY, FROGGY, VAPORWAVE, GOLDEN
+  --
+  + label : String
+  + goal : UnlockGoal
+  + unlocked() : boolean
+  + color(code : char) : int
+  + accessory() : int[][]
+}
+interface UnlockGoal <<interface>> {
+  + isMet(s : Save) : boolean
+  + progress(s : Save) : double
+  + describe() : String
+  + progressText(s : Save) : String
+}
+class FreeGoal
+abstract class CountGoal <<abstract>> {
+  - target : int
+  # {abstract} current(s : Save) : int
+  + isMet(s : Save) : boolean
+  + progress(s : Save) : double
+}
+class AltitudeGoal {
+  # current(s) : bestAltitude
+}
+class RunsGoal {
+  # current(s) : runs
+}
+class EdelweissGoal {
+  # current(s) : totalEdelweiss
+}
+class DashGoal {
+  # current(s) : totalDashes
+}
+class RoarGoal {
+  # current(s) : roarsSurvived
+}
+Save ..> Skin : remembers choice
+Skin --> "1" UnlockGoal
+UnlockGoal <|.. FreeGoal
+UnlockGoal <|.. CountGoal
+CountGoal <|-- AltitudeGoal
+CountGoal <|-- RunsGoal
+CountGoal <|-- EdelweissGoal
+CountGoal <|-- DashGoal
+CountGoal <|-- RoarGoal
+CountGoal ..> Save : reads totals
+@enduml

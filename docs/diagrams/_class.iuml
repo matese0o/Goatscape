@@ -1,0 +1,21 @@
+skinparam style strictuml
+skinparam ClassBorderColor #3a4a5c
+skinparam ClassBorderThickness 1.1
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassHeaderBackgroundColor #e8f1f9
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+skinparam ClassStereotypeFontColor #5b6470
+skinparam ClassAttributeIconSize 0
+hide empty members
+skinparam class {
+  BackgroundColor<<abstract>> #fff4d6
+  HeaderBackgroundColor<<abstract>> #ffe3a3
+  BackgroundColor<<interface>> #eaf6e4
+  HeaderBackgroundColor<<interface>> #c9e8b8
+  BackgroundColor<<enum>> #fdecee
+  HeaderBackgroundColor<<enum>> #f7c6cc
+  BackgroundColor<<singleton>> #f1ebfb
+  HeaderBackgroundColor<<singleton>> #d9cbf3
+}

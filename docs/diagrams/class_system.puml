@@ -1,0 +1,114 @@
+@startuml class_system
+!include _style.iuml
+!include _class.iuml
+!pragma layout smetana
+left to right direction
+title System structure: model, view, controller and services
+
+package "Controller" #fffaf0 {
+  class App {
+    + {static} main(args)
+  }
+  class GameFrame {
+    + showPanel(panel : JComponent)
+  }
+  class GamePanel {
+    - session : GameSession
+    - hud : HudRenderer
+    + actionPerformed(e)
+    + keyPressed(e) / keyReleased(e)
+    # paintComponent(g)
+  }
+}
+package "View" #f7fbff {
+  class MenuPanel
+  class MenuHazards {
+    + update(...)
+    + draw(g, tick)
+  }
+  abstract class ScreenPanel <<abstract>> {
+    # {abstract} layoutButtons()
+    # {abstract} paintContent(g)
+  }
+  class HelpPanel
+  class SettingsPanel
+  class HudRenderer {
+    + render(g, s, w, h)
+  }
+}
+package "Model" #f6fbf3 {
+  class GameSession {
+    - state : GameState
+    - player : Player
+    - hazards : List<Hazard>
+    - pickups : List<Pickup>
+    - warnings : List<Warning>
+    --
+    + update()
+    + startCountdown() / togglePause()
+    + setInput(dx, dy) / tryDash() / scream()
+    + hurtPlayer()
+    + addBonus(points) / awardClutch(x, y)
+    + score() / altitude() : int
+    + drawList() : List<GameObject>
+  }
+  enum GameState <<enum>> {
+    BRIEFING
+    COUNTDOWN
+    PLAYING
+    PAUSED
+    GAME_OVER
+    --
+    + canMoveTo(next) : boolean
+  }
+  class HazardSpawner {
+    + spawn(s, alt, worldSpeed)
+    + createRock(...) : Rock
+    + createPickup(...) : Pickup
+    + createAvalanche(...) : Avalanche
+  }
+  class CollisionManager {
+    + check(s : GameSession)
+  }
+  class Player
+}
+package "Services" #faf7ff {
+  interface SoundPlayer <<interface>> {
+    + playSFX(name : String)
+  }
+  class MusicManager <<singleton>> {
+    + {static} getInstance() : MusicManager
+    + playMusic(file, loop)
+    + playSFX(name)
+  }
+  class Save <<singleton>> {
+    + {static} get() : Save
+    + recordRun(score, alt, edelweiss, dashes, roars)
+    + bestScore() / bestAltitude() / runs()
+    + skin() : Skin
+  }
+}
+
+App ..> GameFrame : creates
+GameFrame --> MenuPanel : shows
+GameFrame --> GamePanel : shows
+ScreenPanel <|-- HelpPanel
+ScreenPanel <|-- SettingsPanel
+MenuPanel *-- MenuHazards
+GamePanel *-- "1" GameSession
+GamePanel *-- "1" HudRenderer
+GameSession *-- "1" Player
+GameSession *-- "1" HazardSpawner
+GameSession *-- "1" CollisionManager
+GameSession --> GameState
+GameSession --> SoundPlayer
+GameSession --> Save
+SoundPlayer <|.. MusicManager
+
+legend right
+  <back:#ffe3a3>  abstract class  </back>
+  <back:#c9e8b8>  interface  </back>
+  <back:#f7c6cc>  enumeration  </back>
+  <back:#d9cbf3>  singleton  </back>
+endlegend
+@enduml

@@ -1,0 +1,133 @@
+@startuml class_objects
+!include _style.iuml
+!include _class.iuml
+!pragma layout smetana
+title Game objects: inheritance, interfaces and polymorphism
+
+abstract class GameObject <<abstract>> {
+  - x, y : double
+  - width, height : int
+  - removed : boolean
+  + {static} SCROLL_SPEED : double
+  --
+  + {abstract} update(s : GameSession, worldSpeed : double)
+  + {abstract} draw(g : Graphics2D, tick : int)
+  + getBounds() : Rectangle
+  + getX() / getY() / getWidth() / getHeight()
+  + setPosition(x, y)
+  # moveBy(dx, dy)
+  + remove() / isRemoved()
+}
+interface Collidable <<interface>> {
+  + getBounds() : Rectangle
+  + collidesWith(body : Rectangle) : boolean
+  + onCollide(s : GameSession)
+}
+class Warning {
+  - timer : double
+  + tick(worldSpeed)
+  + isReady() : boolean
+  + draw(g)
+}
+class Player {
+  - lives : int
+  - helmet : boolean
+  - invuln : int
+  - dashTime, dashCooldown : int
+  + move(ix, iy, onIce, speed)
+  + startDash(dx, dy) : boolean
+  + takeHit() : HitResult
+  + tickTimers()
+  + isInvulnerable() : boolean
+  + giveHelmet() / addLife()
+  + clampTo(left, right, bottom)
+}
+enum HitResult <<enum>> {
+  BLOCKED_BY_HELMET
+  LOST_HEART
+  OUT_OF_HEARTS
+}
+class IcePatch {
+  + contains(p : Point) : boolean
+}
+class Particle {
+  - life : int
+  + {static} text(x, y, text, color) : Particle
+}
+abstract class Hazard <<abstract>> {
+  + {abstract} warningDelay() : int
+  + {abstract} drawWarning(g, timeLeft)
+  + {abstract} onLaunch(s : GameSession)
+  + checkNearMiss(s, body)
+}
+class Rock {
+  - speed, vx : double
+  + onCollide(s)
+  + checkNearMiss(s, body)
+}
+class Pebble {
+  + warningDelay() : int
+}
+class Boulder {
+  + warningDelay() : int
+  + onLaunch(s)
+}
+class Avalanche {
+  - gapX, gapW : int
+  + collidesWith(body) : boolean
+  + onCollide(s)
+}
+abstract class Pickup <<abstract>> {
+  + {abstract} image() : BufferedImage
+  # {abstract} apply(s : GameSession)
+  + onCollide(s) {final}
+}
+class Edelweiss {
+  # apply(s)
+}
+class Helmet {
+  # apply(s)
+}
+class Hourglass {
+  # apply(s)
+}
+class MysteryCrate {
+  # apply(s)
+  ~ {static} roll(s) : CrateEffect
+}
+enum CrateEffect <<enum>> {
+  SPEED_BOOST
+  DOUBLE_POINTS
+  EXTRA_HEART
+  FREE_HELMET
+  REVERSED
+  BIG_ROCKS
+  FAST_ROCKS
+}
+
+GameObject <|-- Player
+GameObject <|-- IcePatch
+GameObject <|-- Particle
+GameObject <|-- Hazard
+GameObject <|-- Pickup
+Collidable <|.. Hazard
+Collidable <|.. Pickup
+Hazard <|-- Rock
+Hazard <|-- Avalanche
+Rock <|-- Pebble
+Rock <|-- Boulder
+Pickup <|-- Edelweiss
+Pickup <|-- Helmet
+Pickup <|-- Hourglass
+Pickup <|-- MysteryCrate
+Player +-- HitResult
+MysteryCrate ..> CrateEffect : rolls
+Warning o--> "1" Hazard : announces
+
+legend right
+  <back:#ffe3a3>  abstract class  </back>
+  <back:#c9e8b8>  interface  </back>
+  <back:#f7c6cc>  enumeration  </back>
+  <back:#e8f1f9>  concrete class  </back>
+endlegend
+@enduml

@@ -1,0 +1,18 @@
+@startuml state_rage
+!include _style.iuml
+!pragma layout smetana
+skinparam StateBorderColor #3a4a5c
+skinparam StateFontStyle bold
+skinparam StateAttributeFontSize 11
+skinparam StateStartColor #3f8a35
+title Mountain Rage cycle (inside PLAYING)
+state Building #eaf6e4 : meter fills each frame (about 35 s)
+state Angry #fff4d6 : rumble and light screen shake
+state Roaring #fdecee : 3 s of rocks from every side
+state Calm #e8f1f9 : 7 s, no hazards, edelweiss shower
+[*] --> Building
+Building --> Angry : meter > 75%
+Angry --> Roaring : meter full
+Roaring --> Calm : roar ends\n(roarsSurvived + 1)
+Calm --> Building : calm ends\n(meter reset)
+@enduml

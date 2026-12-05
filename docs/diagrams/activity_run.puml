@@ -1,0 +1,69 @@
+@startuml activity_run
+!include _style.iuml
+skinparam ActivityBorderColor #3a4a5c
+skinparam ActivityBackgroundColor #e8f1f9
+skinparam ActivityDiamondBackgroundColor #ffe3a3
+skinparam ActivityDiamondBorderColor #b8892a
+skinparam ActivityStartColor #3f8a35
+skinparam ActivityEndColor #a3202c
+skinparam ActivityBarColor #3a4a5c
+skinparam SwimlaneBorderColor #9aa7b6
+skinparam SwimlaneTitleFontStyle bold
+skinparam SwimlaneTitleFontColor #5a3a20
+title Playing Goatscape: from launch to game over
+|#fffaf0|Player|
+start
+:Launch the game;
+|#f7fbff|Goatscape|
+:Show home screen\n(stats, skin, live preview);
+repeat
+  |Player|
+  :Choose an option;
+  |Goatscape|
+  switch (Option?)
+  case (Play)
+    :Show briefing card;
+    |Player|
+    :Press START CLIMB;
+    |Goatscape|
+    :3-2-1 countdown;
+    repeat
+      |Player|
+      :Move, dash or pause;
+      |Goatscape|
+      :Spawn warnings,\nhazards and pickups;
+      :Move every object;
+      :Check collisions;
+      if (Hit by a hazard?) then (yes)
+        if (Wearing a helmet?) then (yes)
+          :Helmet breaks; <<#fff4d6>>
+        else (no)
+          :Lose a heart; <<#fdecee>>
+        endif
+      elseif (Touched a pickup?) then (yes)
+        :Apply pickup effect; <<#eaf6e4>>
+      else (no)
+      endif
+      :Draw the frame;
+    repeat while (Hearts left?) is (yes)
+    -> no;
+    :Game over: show score and quip; <<#fdecee>>
+    :Save run and lifetime totals;
+    if (New skin unlocked?) then (yes)
+      :Announce skin; <<#eaf6e4>>
+    endif
+  case (Change skin)
+    if (Skin unlocked?) then (yes)
+      :Equip skin;
+    else (no)
+      :Show goal\nand progress;
+    endif
+  case (Settings)
+    :Change volume or\nreset progress;
+  case (How to Play)
+    :Show How to Play;
+  case (Exit)
+    stop
+  endswitch
+repeat while (Back on home screen)
+@enduml

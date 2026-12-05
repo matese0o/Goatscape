@@ -1,0 +1,40 @@
+@startuml sequence_pickup
+!include _style.iuml
+skinparam ParticipantBorderColor #3a4a5c
+skinparam ParticipantBackgroundColor #ffffff
+skinparam ParticipantFontStyle bold
+skinparam SequenceLifeLineBorderColor #9aa7b6
+skinparam SequenceDividerBackgroundColor #e8f1f9
+skinparam SequenceDividerFontStyle bold
+skinparam ActivationBackgroundColor #ffe3a3
+skinparam ActivationBorderColor #b8892a
+autonumber "<b>0."
+title Collecting a pickup (Template Method) and ending a run
+participant CollisionManager as CM
+participant "edelweiss : Edelweiss" as E #fff4d6
+participant GameSession as GS
+participant Player as PL
+participant "Save" as SV #f1ebfb
+participant "skin : Skin" as SK #fdecee
+
+== Collecting a pickup ==
+CM -> E : collidesWith(playerBounds)
+CM -> E ++ : onCollide(session)
+note right of E : final template method in Pickup
+E -> E : remove()
+E -> GS : sound("pickup"), burst(...)
+E -> E : apply(session)
+note right of E : the step each subclass fills in:\nEdelweiss adds points, Helmet gives a helmet,\nHourglass slows time, MysteryCrate rolls an effect
+E -> GS : addBonus(250)
+E -> GS : countEdelweiss()
+deactivate E
+
+== Losing the last heart ==
+GS -> PL : takeHit()
+PL --> GS : OUT_OF_HEARTS
+GS -> GS : setState(GAME_OVER)
+GS -> SK : goal.isMet(save)  (before)
+GS -> SV : recordRun(score, altitude, edelweiss, dashes, roars)
+GS -> SK : goal.isMet(save)  (after)
+note right of SK : skins met now but not before\nare shown as NEW SKIN UNLOCKED
+@enduml

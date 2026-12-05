@@ -1,0 +1,51 @@
+@startuml architecture
+!include _style.iuml
+!pragma layout smetana
+skinparam ComponentBorderColor #3a4a5c
+skinparam ComponentBackgroundColor #ffffff
+skinparam ComponentFontStyle bold
+skinparam ComponentStyle rectangle
+left to right direction
+title Architecture: Model-View-Controller layers
+package "Controller" #fff7e6 {
+  [GameFrame\nscreen switching] as C1
+  [GamePanel\ntimer, keys, buttons] as C2
+}
+package "View" #eef5fc {
+  [MenuPanel, HelpPanel,\nSettingsPanel] as V1
+  [HudRenderer] as V2
+  [GameObject.draw()\neach object draws itself] as V5
+  [MountainArt\npixel-art renderer] as V3
+  [PixelButton] as V4
+}
+package "Model" #eef8ea {
+  [GameSession] as M1
+  [GameState] as M2
+  [GameObject hierarchy\nPlayer, Hazard, Pickup...] as M3
+  [HazardSpawner\nFactory] as M4
+  [CollisionManager] as M5
+  [Skin + UnlockGoal] as M6
+}
+package "Services" #f2edfb {
+  [Save\nJava Preferences] as S1
+  [MusicManager + Sfx\nJava Sound] as S2
+  [Fonts] as S3
+}
+C1 --> V1 : shows
+C1 --> C2 : shows
+C2 --> M1 : input, update()
+C2 --> V2 : render
+C2 --> V5 : draw
+V2 ..> M1 : reads
+M1 --> M2
+M1 --> M3
+M1 --> M4
+M1 --> M5
+M1 --> M6 : skin
+M1 --> S1
+M1 ..> S2 : SoundPlayer
+V1 --> V3
+V1 --> V4
+V1 ..> S1 : stats
+V3 ..> S3
+@enduml
