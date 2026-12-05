@@ -30,6 +30,7 @@ public class Edelweiss extends Pickup {
     protected void apply(GameSession session) {
         int pts = session.hasEffect(CrateEffect.DOUBLE_POINTS) ? 2 * POINTS : POINTS;
         session.addBonus(pts);
+        session.countEdelweiss();
         session.floatText(labelX(), getY(), "+" + pts, 0xffd23f);
     }
 }

@@ -36,12 +36,14 @@ public class HelpPanel extends ScreenPanel {
         y = header(g, "GOAL", LEFT, y);
         y = line(g, "Climb as high as you can. Score grows", LEFT, y);
         y = line(g, "with altitude, and rocks fall faster.", LEFT, y);
-        y = line(g, "You have 3 hearts - the run ends at zero.", LEFT, y) + 14;
+        y = line(g, "You have 3 hearts - the run ends at zero.", LEFT, y);
+        y = line(g, "Rocks that barely miss you = CLUTCH +50.", LEFT, y) + 14;
 
         y = header(g, "CONTROLS", LEFT, y);
         y = keyLine(g, "ARROWS / WASD", "move", y);
         y = keyLine(g, "SPACE", "dash (can't be hit)", y);
         y = keyLine(g, "ESC / P", "pause", y);
+        y = keyLine(g, "B", "scream (why not)", y);
         y = keyLine(g, "ENTER", "play again", y) + 14;
 
         y = header(g, "ALTITUDE ZONES", LEFT, y);

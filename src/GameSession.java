@@ -24,6 +24,20 @@ public class GameSession {
     public static final int CALM_FRAMES = 420;    // calm moment after the roar
     static final int CALM_EDELWEISS_EVERY = 45;
 
+    /** Frames without a hit between "NO HIT" streak banners (30 s). */
+    public static final int STREAK_FRAMES = 1800;
+    public static final int CLUTCH_POINTS = 50;
+    static final int SCREAM_COOLDOWN = 40;
+
+    private static final String[] STREAK_LINES = {"ON A ROLL", "UNTOUCHABLE", "LITERALLY GOATED", "OK THIS IS INSANE"};
+    private static final String[] GAME_OVER_QUIPS = {
+        "SKILL ISSUE", "THE MOUNTAIN SAID NO", "TOUCH GRASS (LITERALLY)", "IT'S GIVING GRAVITY",
+        "BRO GOT BOULDERED", "NOT THE ROCKS AGAIN", "THAT WAS LOWKEY ROUGH", "GG. RUN IT BACK?",
+    };
+    private static final String[] NEW_BEST_QUIPS = {
+        "YOU ATE. NO CRUMBS.", "GOATED RUN FR", "MAIN CHARACTER ENERGY", "NEW PB, NO CAP", "SHEESH!",
+    };
+
     /** Altitude (m) where each zone starts, and its name. */
     public static final int[] BIOME_START = {0, 150, 350, 600};
     public static final String[] BIOME_NAME = {"PINE FOREST", "RED CLIFFS", "SNOWFIELDS", "STARRY SUMMIT"};
@@ -68,8 +82,14 @@ public class GameSession {
     private double scroll;
     private int tick, lastRumble = -999;
 
+    // Counts for this run, added to the lifetime totals at the end.
+    private int edelweissCount, dashCount, roarsSurvived, clutchCount;
+    private int noHitFrames;
+    private int screamCooldown;
+
     private boolean newBest;
-    private Skin unlockedSkin;
+    private final List<Skin> newSkins = new ArrayList<>();
+    private String quip = "";
 
     /**
      * @param showBriefing start on the how-to-play card instead of the countdown
@@ -152,14 +172,25 @@ public class GameSession {
         if (!player.startDash(dx, dy)) return;
         sound.playSFX("dash");
         dashUsed = true;
+        dashCount++;
         floatText(player.centerX(), player.getY() - 10, "DASH!", 0x7fd3ff);
     }
 
     // ------------------------------------------------------------------- loop
 
+    /** The goat screams. Purely for fun, with a short cooldown so it can't be spammed. */
+    public void scream() {
+        if (screamCooldown > 0 || player == null) return;
+        if (state != GameState.PLAYING && state != GameState.COUNTDOWN) return;
+        screamCooldown = SCREAM_COOLDOWN;
+        sound.playSFX("bleat");
+        floatText(player.centerX(), player.getY() - 10, "AAAAAAH!", 0xffffff);
+    }
+
     /** Advances the run by one frame (called 60 times a second). */
     public void update() {
         tick++;
+        if (state != GameState.PAUSED && screamCooldown > 0) screamCooldown--;
         switch (state) {
             case COUNTDOWN -> updateCountdown();
             case PLAYING -> updateGame();
@@ -193,6 +224,7 @@ public class GameSession {
         scroll += GameObject.SCROLL_SPEED * ws;
         int alt = altitude();
         updateBiome(alt);
+        updateStreak();
         player.update(this, ws);
 
         if (roarTime == 0 && calmTime == 0) spawner.spawn(this, alt, ws);
@@ -228,6 +260,15 @@ public class GameSession {
         all.addAll(icePatches);
         all.addAll(pickups);
         return all;
+    }
+
+    /** A banner for every 30 seconds without a hit. */
+    private void updateStreak() {
+        noHitFrames++;
+        if (noHitFrames % STREAK_FRAMES != 0 || bannerTime > 0) return;
+        int n = noHitFrames / STREAK_FRAMES;
+        banner("NO HIT " + (n * STREAK_FRAMES / 60) + "s", STREAK_LINES[Math.min(n, STREAK_LINES.length) - 1], 110);
+        sound.playSFX("unlock");
     }
 
     private void updateBiome(int alt) {
@@ -278,6 +319,7 @@ public class GameSession {
     }
 
     private void startCalm() {
+        roarsSurvived++;
         rage = 0;
         rumbled = false;
         calmTime = CALM_FRAMES;
@@ -295,6 +337,7 @@ public class GameSession {
 
     /** Something hit the goat: the helmet blocks it, or a heart is lost. */
     public void hurtPlayer() {
+        noHitFrames = 0;
         shake = 16;
         burst(player.centerX(), player.getY() + Player.HEIGHT, new int[]{0x8a6a4a, 0xa8744a, 0xd3b48c}, 18, 5);
         switch (player.takeHit()) {
@@ -316,18 +359,33 @@ public class GameSession {
         inputX = inputY = 0;
         int score = score();
         int alt = altitude();
-        int oldBestAlt = save.bestAltitude();
+        List<Skin> lockedBefore = new ArrayList<>();
+        for (Skin s : Skin.values()) if (!s.goal.isMet(save)) lockedBefore.add(s);
         newBest = score > save.bestScore();
-        save.recordRun(score, alt);
-        for (Skin s : Skin.values()) {
-            if (s.unlockAltitude > oldBestAlt && s.unlockAltitude <= alt) unlockedSkin = s;
-        }
+        save.recordRun(score, alt, edelweissCount, dashCount, roarsSurvived);
+        for (Skin s : lockedBefore) if (s.goal.isMet(save)) newSkins.add(s);
+        String[] quips = newBest ? NEW_BEST_QUIPS : GAME_OVER_QUIPS;
+        quip = quips[rand.nextInt(quips.length)];
         sound.playSFX("bleat");
-        if (unlockedSkin != null) sound.playSFX("unlock");
+        if (!newSkins.isEmpty()) sound.playSFX("unlock");
     }
 
     public void addBonus(int points) {
         bonus += points;
+    }
+
+    /** Counts an edelweiss toward the COZY skin. */
+    public void countEdelweiss() {
+        edelweissCount++;
+    }
+
+    /** A rock only just missed the goat. */
+    public void awardClutch(double x, double y) {
+        int pts = hasEffect(CrateEffect.DOUBLE_POINTS) ? 2 * CLUTCH_POINTS : CLUTCH_POINTS;
+        bonus += pts;
+        clutchCount++;
+        sound.playSFX("dash");
+        floatText(x, y, "CLUTCH! +" + pts, 0x7fffd4);
     }
 
     public void startSlowMotion() {
@@ -541,7 +599,29 @@ public class GameSession {
         return newBest;
     }
 
-    public Skin getUnlockedSkin() {
-        return unlockedSkin;
+    /** Skins this run unlocked (empty if none). */
+    public List<Skin> getNewSkins() {
+        return Collections.unmodifiableList(newSkins);
+    }
+
+    /** A random line for the game-over screen. */
+    public String getQuip() {
+        return quip;
+    }
+
+    public int getClutchCount() {
+        return clutchCount;
+    }
+
+    public int getDashCount() {
+        return dashCount;
+    }
+
+    public int getRoarsSurvived() {
+        return roarsSurvived;
+    }
+
+    public int getNoHitFrames() {
+        return noHitFrames;
     }
 }

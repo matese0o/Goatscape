@@ -30,6 +30,9 @@ public class Rock extends Hazard {
     /** Which way a rock that falls straight down spins. */
     private final int spinDir;
     private static final Random RAND = new Random();
+    /** How close (px) a rock has to pass to count as a near miss. */
+    static final int CLUTCH_MARGIN = 24;
+    private boolean grazed, clutched;
 
     private static final int OUTLINE = 0xff12151b;
     private static final int[][] TONES = {
@@ -81,6 +84,19 @@ public class Rock extends Hazard {
     @Override
     public void onLaunch(GameSession session) {
         session.rumble(false);
+    }
+
+    /** A rock that passes close by without hitting earns a CLUTCH bonus once it is below the goat. */
+    @Override
+    public void checkNearMiss(GameSession session, Rectangle body) {
+        if (clutched) return;
+        Rectangle near = new Rectangle(body.x - CLUTCH_MARGIN, body.y - CLUTCH_MARGIN,
+                body.width + 2 * CLUTCH_MARGIN, body.height + 2 * CLUTCH_MARGIN);
+        if (!session.getPlayer().isInvulnerable() && near.intersects(getBounds())) grazed = true;
+        if (grazed && getBounds().y > body.y + body.height) {
+            clutched = true;
+            session.awardClutch(session.getPlayer().centerX(), body.y - 20);
+        }
     }
 
     /** The rock shatters on the goat. */

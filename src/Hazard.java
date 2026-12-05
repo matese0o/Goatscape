@@ -18,4 +18,8 @@ public abstract class Hazard extends GameObject implements Collidable {
 
     /** Called once when the warning runs out and the hazard enters the cliff. */
     public abstract void onLaunch(GameSession session);
+
+    /** Called each frame the goat is not hit by this hazard; rocks use it for the CLUTCH bonus. */
+    public void checkNearMiss(GameSession session, java.awt.Rectangle playerBody) {
+    }
 }

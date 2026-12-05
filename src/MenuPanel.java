@@ -20,6 +20,8 @@ public class MenuPanel extends JPanel {
     private final float[][] flakes = new float[70][3]; // x, y, speed (0-1 of panel)
     private Skin shown = Save.get().skin();
     private int tick;
+    private final MenuHazards hazards = new MenuHazards();
+    private int screamTime; // frames left on the menu goat's scream bubble
 
     public MenuPanel(GameFrame frame, MusicManager music) {
         this.frame = frame;
@@ -52,6 +54,7 @@ public class MenuPanel extends JPanel {
         bind("A", "prev", () -> cycleSkin(-1));
         bind("RIGHT", "next", () -> cycleSkin(1));
         bind("D", "next", () -> cycleSkin(1));
+        bind("B", "scream", this::scream);
 
         for (float[] f : flakes) {
             f[0] = rand.nextFloat();
@@ -60,6 +63,11 @@ public class MenuPanel extends JPanel {
         }
         anim = new Timer(33, e -> {
             tick++;
+            if (screamTime > 0) screamTime--;
+            // Rocks drop down the cliff on either side of the menu.
+            int cx = getWidth() / 2;
+            hazards.update(MountainArt.playLeft(getWidth()) + 8, cx - 290,
+                    cx + 290, MountainArt.playRight(getWidth()) - 8, getHeight());
             for (float[] f : flakes) {
                 f[1] += 0.002f * f[2];
                 f[0] += 0.0006f * (float) Math.sin((tick + f[2] * 100) / 30.0);
@@ -119,6 +127,14 @@ public class MenuPanel extends JPanel {
         repaint();
     }
 
+    /** The goat on the home screen screams too. */
+    private void scream() {
+        if (screamTime > 0) return;
+        music.playSFX("bleat");
+        screamTime = 30;
+        repaint();
+    }
+
     private void go(JComponent next) {
         music.playSFX("click.wav");
         anim.stop();
@@ -141,7 +157,9 @@ public class MenuPanel extends JPanel {
         int w = getWidth();
         int cx = w / 2;
         int t = top();
+        // The game's own scene, climbing slowly, with rocks falling: a preview of a run.
         MountainArt.drawBackground(g2d, w, getHeight(), tick * 2);
+        hazards.draw(g2d, tick);
         drawSnow(g2d);
 
         // Title card.
@@ -171,7 +189,7 @@ public class MenuPanel extends JPanel {
         drawGoatStage(g2d, cx, t);
 
         g2d.setFont(Fonts.get(22f));
-        String hint = "ENTER  PLAY      A / D  CHANGE SKIN";
+        String hint = "ENTER  PLAY      A / D  CHANGE SKIN      B  SCREAM";
         int hw = g2d.getFontMetrics().stringWidth(hint);
         MountainArt.drawPanel(g2d, cx - hw / 2 - 18, t + 664, hw + 36, 36);
         center(g2d, hint, cx, t + 690, new Color(235, 242, 250));
@@ -198,7 +216,13 @@ public class MenuPanel extends JPanel {
         // Idle animation: an occasional step.
         int frame = (tick / 12) % 8 == 0 ? 1 : 0;
         if (shown.unlocked()) {
-            MountainArt.drawGoat(g2d, goatX, ledgeY - goatH, false, scale, frame, shown);
+            int hop = screamTime > 20 ? MountainArt.P * 2 : 0;
+            MountainArt.drawGoat(g2d, goatX, ledgeY - goatH - hop, false, scale, frame, shown);
+            if (screamTime > 0) {
+                g2d.setFont(Fonts.get(40f));
+                MountainArt.drawPanel(g2d, goatX + goatW - 20, ledgeY - goatH - 62, 168, 48);
+                MountainArt.drawShadowText(g2d, "AAAAH!", goatX + goatW - 2, ledgeY - goatH - 26, Color.WHITE);
+            }
         } else {
             Composite old = g2d.getComposite();
             g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
@@ -207,29 +231,36 @@ public class MenuPanel extends JPanel {
             drawLock(g2d, cx, ledgeY - goatH / 2 - 10);
         }
 
-        // Skin name and unlock progress.
+        // Skin name, and what it takes to unlock it.
+        Save save = Save.get();
         g2d.setFont(Fonts.get(28f));
-        String name = shown.label + (shown == Save.get().skin() ? "  -  EQUIPPED" : "");
-        center(g2d, shown.unlocked() ? name : shown.label + "  -  REACH " + shown.unlockAltitude + " m",
+        String name = shown.label + (shown == save.skin() ? "  -  EQUIPPED" : "");
+        center(g2d, shown.unlocked() ? name : shown.label + "  -  " + shown.goal.describe(),
                 cx, ledgeY + 56, shown.unlocked() ? Color.WHITE : new Color(255, 160, 150));
 
-        Skin nextLocked = null;
-        for (Skin s : Skin.values()) {
-            if (!s.unlocked()) {
-                nextLocked = s;
-                break;
+        // Progress bar: for the skin on show if it is locked, otherwise for the next locked one.
+        Skin target = shown.unlocked() ? null : shown;
+        if (target == null) {
+            for (Skin s : Skin.values()) {
+                if (!s.unlocked()) {
+                    target = s;
+                    break;
+                }
             }
         }
-        if (nextLocked != null) {
+        if (target != null) {
             int bw = 300, bx = cx - bw / 2, by = t + 262;
-            double p = Math.min(1, Save.get().bestAltitude() / (double) nextLocked.unlockAltitude);
+            String progress = target.goal.progressText(save);
+            String label = (target == shown ? "" : "NEXT: " + target.label + "  -  ")
+                    + target.goal.describe() + (progress.isEmpty() ? "" : "  (" + progress + ")");
             g2d.setFont(Fonts.get(20f));
-            center(g2d, "NEXT SKIN: " + nextLocked.label + " AT " + nextLocked.unlockAltitude + " m",
-                    cx, by - 6, new Color(235, 242, 250));
+            int lw = Math.max(bw, g2d.getFontMetrics().stringWidth(label));
+            MountainArt.drawPanel(g2d, cx - lw / 2 - 14, by - 28, lw + 28, 46);
+            center(g2d, label, cx, by - 6, new Color(235, 242, 250));
             g2d.setColor(new Color(0x0d1826));
             g2d.fillRect(bx, by, bw, 10);
             g2d.setColor(new Color(0xffd23f));
-            g2d.fillRect(bx + 2, by + 2, (int) ((bw - 4) * p), 6);
+            g2d.fillRect(bx + 2, by + 2, (int) ((bw - 4) * target.goal.progress(save)), 6);
         }
     }
 
@@ -248,6 +279,7 @@ public class MenuPanel extends JPanel {
         g.fillRect(x + 4 * s, y + 3 * s, 2 * s, 3 * s);
     }
 
+    /** Light snow drifting across the home screen. */
     private void drawSnow(Graphics2D g) {
         g.setColor(new Color(255, 255, 255, 200));
         for (float[] f : flakes) {

@@ -38,11 +38,34 @@ public final class Save {
         return prefs.getInt("runs", 0);
     }
 
+    /** Edelweiss collected over all runs. */
+    public int totalEdelweiss() {
+        return prefs.getInt("totalEdelweiss", 0);
+    }
+
+    /** Dashes over all runs. */
+    public int totalDashes() {
+        return prefs.getInt("totalDashes", 0);
+    }
+
+    /** Mountain Roars survived over all runs. */
+    public int roarsSurvived() {
+        return prefs.getInt("roarsSurvived", 0);
+    }
+
     /** Records a finished run, keeping the best score and altitude. */
     public void recordRun(int score, int altitude) {
+        recordRun(score, altitude, 0, 0, 0);
+    }
+
+    /** Records a finished run with its counts toward the skin goals. */
+    public void recordRun(int score, int altitude, int edelweiss, int dashes, int roars) {
         if (score > bestScore()) prefs.putInt("bestScore", score);
         if (altitude > bestAltitude()) prefs.putInt("bestAltitude", altitude);
         prefs.putInt("runs", runs() + 1);
+        prefs.putInt("totalEdelweiss", totalEdelweiss() + edelweiss);
+        prefs.putInt("totalDashes", totalDashes() + dashes);
+        prefs.putInt("roarsSurvived", roarsSurvived() + roars);
         flush();
     }
 
@@ -86,6 +109,9 @@ public final class Save {
         prefs.remove("bestScore");
         prefs.remove("bestAltitude");
         prefs.remove("runs");
+        prefs.remove("totalEdelweiss");
+        prefs.remove("totalDashes");
+        prefs.remove("roarsSurvived");
         prefs.remove("skin");
         flush();
     }

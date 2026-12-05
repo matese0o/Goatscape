@@ -24,8 +24,20 @@ Made by **Peakfall Arcade**.
   | Helmet | Blocks one hit |
   | Hourglass | 5 seconds of slow motion |
 
+- **Mystery crates** (from 40 m): a random effect, about 60% good (speed
+  boost, double points, extra heart, free helmet) and 40% bad (reversed
+  controls, bigger rocks, faster rocks).
+- **Mountain Rage:** a meter fills as you climb. When it is full the mountain
+  roars and throws rocks from every side, then rests and showers you with
+  edelweiss.
 - **Three hearts**, with a short invincibility flicker after each hit.
 - **Dash** with Space for a burst of speed that rocks can't hit, on a cooldown.
+- **CLUTCH bonus:** +50 points when a rock only just misses you.
+- **No-hit streaks:** a banner every 30 seconds without a hit ("ON A ROLL",
+  "UNTOUCHABLE", "LITERALLY GOATED").
+- **Game-over quips** such as "SKILL ISSUE" or, on a new best, "YOU ATE. NO
+  CRUMBS."
+- **Scream:** press B and the goat screams. It does nothing. It's great.
 - **Altitude zones:**
 
   | Altitude | Zone |
@@ -35,10 +47,26 @@ Made by **Peakfall Arcade**.
   | 350 m | Snowfields, with more ice |
   | 600 m | Starry Summit at night |
 
-- **Goat skins** unlocked by best altitude: Classic, Red Scarf (100 m),
-  Shadow (250 m) and Golden (500 m).
-- **Saved progress:** best score, best altitude, run count, chosen skin and
-  volume settings are kept between launches.
+- **Eight goat skins**, each with its own unlock goal:
+
+  | Skin | Look | How to unlock |
+  | --- | --- | --- |
+  | Classic | Cream coat | Free |
+  | Red Scarf | Red scarf | Reach 100 m |
+  | Drip | Pixel shades and a gold chain | Play 10 runs |
+  | Shadow | Dark coat, glowing eye | Reach 250 m |
+  | Cozy | Pink knit beanie, lavender coat | Collect 25 edelweiss in total |
+  | Froggy | Frog hat with googly eyes | Dash 100 times in total |
+  | Vaporwave | Pink and cyan coat, purple horns | Survive a Mountain Roar |
+  | GOATED | Gold coat with sparkles | Reach 500 m |
+
+  The home screen shows each locked skin's goal and a progress bar.
+- **Home screen preview:** behind the menu the game's own cliff scrolls slowly,
+  and rocks drop down both sides of it behind flashing warning signs, just
+  like in a run.
+- **Saved progress:** best score, best altitude, run count, lifetime totals
+  (edelweiss, dashes, roars survived), chosen skin and volume settings are
+  kept between launches.
 - **Juice:** retro sound effects generated in code (rumbles, hoof clatter, a
   goat bleat), screen shake, dust and snow particles, and a 3-2-1 countdown.
 - **Briefing card:** after PLAY, a quick how-to-play card appears. The
@@ -57,35 +85,76 @@ Made by **Peakfall Arcade**.
 
 ## Run
 
+You need a terminal open in the project folder. Each time you change the code,
+compile again (step 2) before running (step 3).
+
+### macOS (Terminal)
+
+1. Go to the project folder (change the path to wherever you put it):
+
+   ```sh
+   cd ~/dev/Goatscape
+   ```
+
+2. Compile. This deletes the old build first, so renamed or removed classes
+   don't linger:
+
+   ```sh
+   rm -rf out && javac -d out src/*.java
+   ```
+
+3. Run:
+
+   ```sh
+   java -Xdock:icon=src/assets/icon.png -Xdock:name=Goatscape -cp "out:src" App
+   ```
+
+   The `-Xdock` options show the Goatscape icon and name in the Dock straight
+   away. Without them the game still runs, but the Java icon shows for a
+   moment first.
+
+### Windows (Command Prompt)
+
+1. Go to the project folder (change the path to wherever you put it):
+
+   ```bat
+   cd %USERPROFILE%\dev\Goatscape
+   ```
+
+2. Compile, deleting the old build first:
+
+   ```bat
+   if exist out rmdir /s /q out
+   javac -d out src\*.java
+   ```
+
+3. Run:
+
+   ```bat
+   java -cp "out;src" App
+   ```
+
+### Windows (PowerShell)
+
+```powershell
+cd $HOME\dev\Goatscape
+if (Test-Path out) { Remove-Item -Recurse -Force out }
+javac -d out src\*.java
+java -cp "out;src" App
+```
+
 ### VS Code (macOS or Windows)
 
 Install the **Extension Pack for Java**, open the project folder, and run
 `src/App.java` with the **Run** button.
 
-### macOS (Terminal)
+### Notes
 
-```sh
-cd path/to/Goatscape
-javac -d out src/*.java
-java -Xdock:icon=src/assets/icon.png -Xdock:name=Goatscape -cp "out:src" App
-```
-
-The `-Xdock` options show the Goatscape icon and name in the Dock as soon as
-the game starts. Without them, the game still runs, but the Java icon shows
-for a moment before the Goatscape icon replaces it.
-
-### Windows (Command Prompt or PowerShell)
-
-```bat
-cd path\to\Goatscape
-javac -d out src\*.java
-java -cp "out;src" App
-```
-
-The classpath separator is `:` on macOS and `;` on Windows. `src` is on the
-classpath so the game can find its images, fonts and audio in `src/assets`.
-
-You only need to run `javac` again after changing the code.
+- The classpath separator is `:` on macOS and `;` on Windows.
+- `src` is on the classpath so the game can find its images, fonts and audio
+  in `src/assets`.
+- If `javac` is not found, install a JDK (not just a JRE) and open a new
+  terminal.
 
 ## Controls
 
@@ -93,6 +162,7 @@ You only need to run `javac` again after changing the code.
 | --- | --- |
 | Arrow keys or W A S D | Move the goat |
 | Space | Dash |
+| B | Scream (home screen too) |
 | Esc or P | Pause or resume |
 | Enter | Play (home screen) or play again (game over) |
 | A / D or arrow keys (home screen) | Change goat skin |
@@ -109,13 +179,15 @@ touch your real scores.
 macOS:
 
 ```sh
+rm -rf out
 javac -d out -cp lib/junit-platform-console-standalone-1.14.5.jar src/*.java test/*.java
 java -Djava.awt.headless=true -jar lib/junit-platform-console-standalone-1.14.5.jar execute -cp out:src --scan-classpath
 ```
 
-Windows:
+Windows (Command Prompt; in PowerShell, delete `out` as in the Run section):
 
 ```bat
+if exist out rmdir /s /q out
 javac -d out -cp lib\junit-platform-console-standalone-1.14.5.jar src\*.java test\*.java
 java -Djava.awt.headless=true -jar lib\junit-platform-console-standalone-1.14.5.jar execute -cp "out;src" --scan-classpath
 ```
@@ -129,6 +201,8 @@ In VS Code, the tests also show up in the **Testing** panel.
 | `GameSessionTest` | Whole runs: countdown, pause, scoring, collisions, pickups, game over and saving, plus a 20,000-frame random run |
 | `HazardSpawnerTest` | The hazard factory: rock kinds by altitude, speeds, positions, avalanche gaps |
 | `MysteryCrateTest` | Crate effects and their timers |
+| `UnlockGoalTest` | Each kind of skin goal, progress, descriptions, accessories |
+| `FunFeaturesTest` | CLUTCH near misses, scream, no-hit streaks, quips, lifetime stats and skin unlocks |
 | `SaveTest` | Best scores, volume limits, progress reset and skin unlocks |
 
 ## Design
@@ -160,6 +234,15 @@ GameObject (abstract)
     ├── Hourglass
     └── MysteryCrate
 
+UnlockGoal (interface)
+├── FreeGoal
+└── CountGoal (abstract)
+    ├── AltitudeGoal
+    ├── RunsGoal
+    ├── EdelweissGoal
+    ├── DashGoal
+    └── RoarGoal
+
 ScreenPanel (abstract, extends JPanel)
 ├── HelpPanel
 └── SettingsPanel
@@ -170,9 +253,9 @@ ScreenPanel (abstract, extends JPanel)
 | Principle | Where |
 | --- | --- |
 | Encapsulation | Fields are private. For example, `Player` keeps its hearts, helmet and dash timers private, and only `takeHit()`, `giveHelmet()` and `startDash()` change them. |
-| Abstraction | `GameObject`, `Hazard` and `Pickup` are abstract classes. `Collidable` and `SoundPlayer` are interfaces. |
+| Abstraction | `GameObject`, `Hazard`, `Pickup` and `CountGoal` are abstract classes. `Collidable`, `SoundPlayer` and `UnlockGoal` are interfaces. |
 | Inheritance | `Pebble` and `Boulder` extend `Rock`, which extends `Hazard`, which extends `GameObject`. |
-| Polymorphism | `GamePanel` draws every object with one `draw()` call, and `CollisionManager` calls `onCollide()` without knowing what was hit. Each `Pickup` overrides `apply()`, and each `Hazard` draws its own warning sign. |
+| Polymorphism | `GamePanel` draws every object with one `draw()` call, and `CollisionManager` calls `onCollide()` without knowing what was hit. Each `Pickup` overrides `apply()`, each `Hazard` draws its own warning sign, and each `Skin` asks its `UnlockGoal` whether it is met without knowing what the goal counts. |
 
 ### Design patterns
 
@@ -202,7 +285,9 @@ ScreenPanel (abstract, extends JPanel)
 | `src/Hazard.java`, `src/Rock.java`, `src/Pebble.java`, `src/Boulder.java`, `src/Avalanche.java`, `src/Warning.java` | Hazards and their warnings |
 | `src/Pickup.java`, `src/Edelweiss.java`, `src/Helmet.java`, `src/Hourglass.java`, `src/MysteryCrate.java`, `src/CrateEffect.java` | Pickups and crate effects |
 | `src/IcePatch.java`, `src/Particle.java` | Ice and visual effects |
-| `src/Player.java`, `src/Skin.java` | The goat and its skins |
+| `src/Player.java`, `src/Skin.java` | The goat, and its skins with their palettes, accessories and goals |
+| `src/MenuHazards.java` | Rocks and warning signs falling behind the home screen |
+| `src/UnlockGoal.java`, `src/FreeGoal.java`, `src/CountGoal.java`, `src/AltitudeGoal.java`, `src/RunsGoal.java`, `src/EdelweissGoal.java`, `src/DashGoal.java`, `src/RoarGoal.java` | Skin unlock goals |
 | `src/MountainArt.java` | Pixel-art renderer for scenery, altitude zones and the goat |
 | `src/MusicManager.java`, `src/Sfx.java` | Music, and sound effects generated in code |
 | `src/Save.java` | Saved scores, unlocks and settings (Java Preferences) |

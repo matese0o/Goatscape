@@ -439,16 +439,6 @@ public final class MountainArt {
         },
     };
 
-    /** Red scarf pixels for the SCARF skin: {col, row, dark?}. */
-    private static final int[][] SCARF = {
-        {18, 6, 0}, {19, 6, 1},
-        {18, 7, 0}, {19, 7, 1}, {20, 7, 1},
-        {18, 8, 0}, {19, 8, 0}, {20, 8, 1},
-        {18, 9, 0}, {19, 9, 0}, {20, 9, 1},
-        {18, 10, 0}, {19, 10, 1},
-        {17, 10, 0}, {16, 11, 0}, {17, 11, 1}, {15, 12, 0}, {16, 12, 1}, {15, 13, 1},
-    };
-
     /** [skin] -> [frame][0 = facing right, 1 = facing left] */
     private static final java.util.EnumMap<Skin, BufferedImage[][]> GOATS = new java.util.EnumMap<>(Skin.class);
 
@@ -472,11 +462,10 @@ public final class MountainArt {
                 img.setRGB(faceLeft ? w - 1 - x : x, y, skin.color(rows[y].charAt(x)));
             }
         }
-        if (skin == Skin.SCARF) {
-            for (int[] p : SCARF) {
-                int x = faceLeft ? w - 1 - p[0] : p[0];
-                img.setRGB(x, p[1], p[2] == 1 ? 0xffa3202c : 0xffe03a45);
-            }
+        // The skin's accessory (scarf, shades, hat...) goes on top; colour 0 erases a pixel.
+        for (int[] p : skin.accessory()) {
+            int x = faceLeft ? w - 1 - p[0] : p[0];
+            img.setRGB(x, p[1], p[2]);
         }
         return img;
     }

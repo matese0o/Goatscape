@@ -48,13 +48,18 @@ public class HudRenderer {
         else if (s.getCountdown() > 0 || s.getGoTime() > 0) drawCountdown(g, s, width, height);
 
         if (state == GameState.PAUSED) {
-            drawOverlay(g, width, height, "PAUSED", null, null, null);
+            drawOverlay(g, width, height, "PAUSED", null, null, null, null);
         } else if (state == GameState.GAME_OVER) {
-            Skin unlocked = s.getUnlockedSkin();
-            drawOverlay(g, width, height, "GAME OVER",
-                    "You reached " + s.altitude() + " m  -  Score " + s.score(),
-                    s.isNewBest() ? "NEW BEST!" : null,
-                    unlocked != null ? "NEW SKIN UNLOCKED: " + unlocked.label : null);
+            java.util.List<Skin> skins = s.getNewSkins();
+            String skinLine = null;
+            if (!skins.isEmpty()) {
+                skinLine = "NEW SKIN UNLOCKED: " + skins.get(0).label
+                        + (skins.size() > 1 ? "  +" + (skins.size() - 1) + " MORE" : "");
+            }
+            String clutch = s.getClutchCount() > 0 ? "  -  " + s.getClutchCount() + " CLUTCH" : "";
+            drawOverlay(g, width, height, "GAME OVER", s.getQuip(),
+                    "You reached " + s.altitude() + " m  -  Score " + s.score() + clutch,
+                    s.isNewBest() ? "NEW BEST!" : null, skinLine);
         }
     }
 
@@ -281,12 +286,16 @@ public class HudRenderer {
         }
     }
 
-    private void drawOverlay(Graphics2D g, int width, int height, String title, String line, String badge, String badge2) {
+    private void drawOverlay(Graphics2D g, int width, int height, String title, String quip, String line,
+            String badge, String badge2) {
         g.setColor(new Color(10, 22, 38, 160));
         g.fillRect(0, 0, width, height);
 
-        int panelW = 520;
-        int panelH = 110 + (line != null ? 46 : 0) + (badge != null ? 38 : 0) + (badge2 != null ? 38 : 0);
+        g.setFont(Fonts.get(28f));
+        int lineW = line == null ? 0 : g.getFontMetrics().stringWidth(line);
+        int panelW = Math.max(520, lineW + 60);
+        int panelH = 110 + (quip != null ? 40 : 0) + (line != null ? 46 : 0)
+                + (badge != null ? 38 : 0) + (badge2 != null ? 38 : 0);
         int panelX = (width - panelW) / 2;
         int panelY = height / 2 - 16 - panelH;
         MountainArt.drawPanel(g, panelX, panelY, panelW, panelH);
@@ -295,6 +304,12 @@ public class HudRenderer {
         int tw = g.getFontMetrics().stringWidth(title);
         MountainArt.drawShadowText(g, title, (width - tw) / 2, panelY + 72, Color.WHITE);
         int y = panelY + 72;
+        if (quip != null) {
+            y += 40;
+            g.setFont(Fonts.get(34f));
+            int qw = g.getFontMetrics().stringWidth(quip);
+            MountainArt.drawShadowText(g, quip, (width - qw) / 2, y, new Color(0x7fffd4));
+        }
         if (line != null) {
             y += 42;
             g.setFont(Fonts.get(28f));

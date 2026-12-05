@@ -185,6 +185,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             case KeyEvent.VK_UP, KeyEvent.VK_W -> movingUp = true;
             case KeyEvent.VK_DOWN, KeyEvent.VK_S -> movingDown = true;
             case KeyEvent.VK_SPACE -> session.tryDash();
+            case KeyEvent.VK_B -> session.scream();
             case KeyEvent.VK_ESCAPE, KeyEvent.VK_P -> {
                 if (state != GameState.GAME_OVER) {
                     music.playSFX("click.wav");

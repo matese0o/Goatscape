@@ -22,6 +22,11 @@ public class CollisionManager {
         }
         if (session.getState() == GameState.GAME_OVER) return;
 
+        // Close calls with rocks that didn't hit.
+        for (Hazard h : session.getHazards()) {
+            if (!h.isRemoved()) h.checkNearMiss(session, body);
+        }
+
         for (Pickup p : session.getPickups()) {
             if (!p.isRemoved() && p.collidesWith(body)) p.onCollide(session);
         }

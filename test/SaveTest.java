@@ -57,7 +57,7 @@ class SaveTest {
         save.setSkin(Skin.SCARF);
         assertEquals(Skin.CLASSIC, save.skin());
 
-        save.recordRun(1000, Skin.SCARF.unlockAltitude);
+        save.recordRun(1000, 100);
         assertTrue(Skin.SCARF.unlocked());
         assertFalse(Skin.SHADOW.unlocked());
         assertEquals(Skin.SCARF, save.skin());
