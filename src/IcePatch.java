@@ -1,21 +1,17 @@
 import java.awt.AlphaComposite;
 import java.awt.Composite;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
 /** A slippery sheet of ice on the cliff. The goat slides while standing on it. */
-public class IcePatch {
-    double x, y;
-    final int width, height;
+public class IcePatch extends GameObject {
     private final BufferedImage sprite;
 
     public IcePatch(double x, double y, int width, int height, Random rand) {
-        this.x = x;
-        this.y = y;
-        this.width = width;
-        this.height = height;
+        super(x, y, width, height);
         this.sprite = build(width / MountainArt.P, height / MountainArt.P, rand);
     }
 
@@ -48,14 +44,28 @@ public class IcePatch {
         return img;
     }
 
-    public Rectangle getBounds() {
-        return new Rectangle((int) x + width / 8, (int) y + height / 8, width * 3 / 4, height * 3 / 4);
+    /** Ice rides down with the cliff. */
+    @Override
+    public void update(GameSession session, double ws) {
+        moveBy(0, SCROLL_SPEED * ws);
     }
 
-    public void draw(Graphics2D g) {
+    /** True if the point (the goat's feet) is on the ice. */
+    public boolean contains(Point p) {
+        return getBounds().contains(p);
+    }
+
+    @Override
+    public Rectangle getBounds() {
+        int w = getWidth(), h = getHeight();
+        return new Rectangle((int) getX() + w / 8, (int) getY() + h / 8, w * 3 / 4, h * 3 / 4);
+    }
+
+    @Override
+    public void draw(Graphics2D g, int tick) {
         Composite old = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.88f));
-        MountainArt.drawSprite(g, sprite, MountainArt.snap((int) x), MountainArt.snap((int) y), MountainArt.P);
+        MountainArt.drawSprite(g, sprite, MountainArt.snap((int) getX()), MountainArt.snap((int) getY()), MountainArt.P);
         g.setComposite(old);
     }
 }

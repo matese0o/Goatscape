@@ -7,7 +7,7 @@ public class App {
         System.setProperty("apple.awt.application.name", "Goatscape");
 
         SwingUtilities.invokeLater(() -> {
-            MusicManager music = new MusicManager();
+            MusicManager music = MusicManager.getInstance();
             new GameFrame("Goatscape", music);
         });
     }

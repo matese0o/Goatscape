@@ -14,9 +14,9 @@ public class HelpPanel extends ScreenPanel {
         super(frame, music, VW, VH);
         backBtn = addButton(new PixelButton("BACK", PixelButton.Style.GREEN, PixelButton.Icon.BACK, 30f), 240, 60);
         backBtn.addActionListener(e -> back());
-        pebble = new Rock(Rock.Kind.PEBBLE, 0, 0, 28, 24, 0, 0);
-        rock = new Rock(Rock.Kind.ROCK, 0, 0, 40, 36, 0, 0);
-        boulder = new Rock(Rock.Kind.BOULDER, 0, 0, 52, 44, 0, 0);
+        pebble = new Pebble(0, 0, 28, 24, 0);
+        rock = new Rock(0, 0, 40, 36, 0, 0);
+        boulder = new Boulder(0, 0, 52, 44, 0, 0);
         ice = new IcePatch(0, 0, 60, 36, new Random(4));
     }
 
@@ -58,17 +58,16 @@ public class HelpPanel extends ScreenPanel {
         y = hazard(g, boulder, "BOULDER", "huge, bounces off the edges", y);
         drawAvalancheIcon(g, RIGHT, y - 6);
         y = labelPair(g, "AVALANCHE", "from 300 m - find the gap", y);
-        ice.x = RIGHT - 6;
-        ice.y = y - 10;
-        ice.draw(g);
+        ice.setPosition(RIGHT - 6, y - 10);
+        ice.draw(g, 0);
         y = labelPair(g, "ICE", "slippery - you slide", y) + 22;
 
         y = header(g, "PICKUPS", RIGHT, y);
-        MountainArt.drawSprite(g, Pickup.EDELWEISS_IMG, RIGHT + 4, y - 8, 4);
+        MountainArt.drawSprite(g, Edelweiss.IMAGE, RIGHT + 4, y - 8, 4);
         y = labelPair(g, "EDELWEISS", "+250 points", y);
-        MountainArt.drawSprite(g, Pickup.HELMET_IMG, RIGHT + 2, y - 4, 4);
+        MountainArt.drawSprite(g, Helmet.IMAGE, RIGHT + 2, y - 4, 4);
         y = labelPair(g, "HELMET", "blocks one hit", y);
-        MountainArt.drawSprite(g, Pickup.SLOWMO_IMG, RIGHT + 6, y - 10, 4);
+        MountainArt.drawSprite(g, Hourglass.IMAGE, RIGHT + 6, y - 10, 4);
         labelPair(g, "HOURGLASS", "slow motion for 5 s", y);
     }
 
@@ -92,9 +91,8 @@ public class HelpPanel extends ScreenPanel {
     }
 
     private int hazard(Graphics2D g, Rock r, String name, String desc, int y) {
-        r.x = RIGHT + 4 + (52 - r.width) / 2.0;
-        r.y = y - 4 + (40 - r.height) / 2.0;
-        r.draw(g);
+        r.setPosition(RIGHT + 4 + (52 - r.getWidth()) / 2.0, y - 4 + (40 - r.getHeight()) / 2.0);
+        r.draw(g, 0);
         return labelPair(g, name, desc, y);
     }
 

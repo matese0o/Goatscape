@@ -18,7 +18,7 @@ public class MenuPanel extends JPanel {
     private final Timer anim;
     private final Random rand = new Random();
     private final float[][] flakes = new float[70][3]; // x, y, speed (0-1 of panel)
-    private Skin shown = Save.skin();
+    private Skin shown = Save.get().skin();
     private int tick;
 
     public MenuPanel(GameFrame frame, MusicManager music) {
@@ -115,7 +115,7 @@ public class MenuPanel extends JPanel {
     private void cycleSkin(int dir) {
         music.playSFX("click.wav");
         shown = dir < 0 ? shown.previous() : shown.next();
-        if (shown.unlocked()) Save.setSkin(shown);
+        if (shown.unlocked()) Save.get().setSkin(shown);
         repaint();
     }
 
@@ -154,9 +154,9 @@ public class MenuPanel extends JPanel {
 
         // Stats row.
         String[][] stats = {
-            {"BEST SCORE", String.valueOf(Save.bestScore())},
-            {"BEST ALTITUDE", Save.bestAltitude() + " m"},
-            {"RUNS", String.valueOf(Save.runs())},
+            {"BEST SCORE", String.valueOf(Save.get().bestScore())},
+            {"BEST ALTITUDE", Save.get().bestAltitude() + " m"},
+            {"RUNS", String.valueOf(Save.get().runs())},
         };
         int sw = (COL_W - 24) / 3;
         for (int i = 0; i < 3; i++) {
@@ -209,7 +209,7 @@ public class MenuPanel extends JPanel {
 
         // Skin name and unlock progress.
         g2d.setFont(Fonts.get(28f));
-        String name = shown.label + (shown == Save.skin() ? "  -  EQUIPPED" : "");
+        String name = shown.label + (shown == Save.get().skin() ? "  -  EQUIPPED" : "");
         center(g2d, shown.unlocked() ? name : shown.label + "  -  REACH " + shown.unlockAltitude + " m",
                 cx, ledgeY + 56, shown.unlocked() ? Color.WHITE : new Color(255, 160, 150));
 
@@ -222,7 +222,7 @@ public class MenuPanel extends JPanel {
         }
         if (nextLocked != null) {
             int bw = 300, bx = cx - bw / 2, by = t + 262;
-            double p = Math.min(1, Save.bestAltitude() / (double) nextLocked.unlockAltitude);
+            double p = Math.min(1, Save.get().bestAltitude() / (double) nextLocked.unlockAltitude);
             g2d.setFont(Fonts.get(20f));
             center(g2d, "NEXT SKIN: " + nextLocked.label + " AT " + nextLocked.unlockAltitude + " m",
                     cx, by - 6, new Color(235, 242, 250));

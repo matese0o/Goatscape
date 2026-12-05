@@ -1,29 +1,26 @@
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
 /**
- * A falling boulder, rendered as a small pixel-art sprite. Rocks use cool
- * slate colours, a thick dark outline and a drop shadow so they stand out
- * against the warm brown cliff.
+ * A falling rock, rendered as a small pixel-art sprite. Rocks use cool slate
+ * colours, a thick dark outline and a drop shadow so they stand out against
+ * the warm brown cliff. A rock moving sideways bounces off the cliff edges.
+ *
+ * {@link Pebble} and {@link Boulder} are smaller and bigger kinds.
  */
-public class Rock {
-    /** PEBBLE: small and fast. ROCK: the regular boulder. BOULDER: huge, slower, bounces off the cliff edges. */
-    public enum Kind { PEBBLE, ROCK, BOULDER }
+public class Rock extends Hazard {
+    /** Debris colours for the burst when a rock hits the goat. */
+    private static final int[] DEBRIS = {0xb4c3cf, 0x7f91a1, 0x52626f, 0xeef4f8};
 
-    public final Kind kind;
-    public double x, y;
     /** Fall speed in px per frame. */
-    public final double speed;
-    /** Sideways speed; only boulders move sideways. */
-    public double vx;
-    public final int width;
-    public final int height;
+    private final double speed;
+    /** Sideways speed in px per frame; 0 for a rock that falls straight down. */
+    private double vx;
     private final BufferedImage sprite;
     private final BufferedImage shadow;
     /** Pre-rotated copies of the sprite and its shadow: a small sprite sheet used to make the rock spin. */
@@ -41,14 +38,10 @@ public class Rock {
         {0xfff2f4f6, 0xffbcc4cc, 0xff87929c, 0xff5a646e}, // granite
     };
 
-    public Rock(Kind kind, double x, double y, int width, int height, double speed, double vx) {
-        this.kind = kind;
-        this.x = x;
-        this.y = y;
+    public Rock(double x, double y, int width, int height, double speed, double vx) {
+        super(x, y, width, height);
         this.speed = speed;
         this.vx = vx;
-        this.width = width;
-        this.height = height;
         boolean[][] mask = buildMask(Math.max(4, width / MountainArt.P),
                 Math.max(4, height / MountainArt.P));
         sprite = buildSprite(mask);
@@ -56,6 +49,46 @@ public class Rock {
         frames = buildFrames(sprite);
         shadowFrames = buildFrames(shadow);
         spinDir = RAND.nextBoolean() ? 1 : -1;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public double getVx() {
+        return vx;
+    }
+
+    @Override
+    public int warningDelay() {
+        return 55;
+    }
+
+    @Override
+    public void update(GameSession session, double ws) {
+        moveBy(vx * ws, speed * ws);
+        if (vx == 0) return;
+        int left = session.left(), right = session.right();
+        if (getX() < left || getX() + getWidth() > right) {
+            setPosition(Math.max(left, Math.min(getX(), right - getWidth())), getY());
+            vx = -vx;
+            session.sound("bounce");
+            session.burst(getX() + (vx > 0 ? 0 : getWidth()), getY() + getHeight() / 2.0,
+                    new int[]{0x8a6a4a, 0xb4c3cf}, 6, 3);
+        }
+    }
+
+    @Override
+    public void onLaunch(GameSession session) {
+        session.rumble(false);
+    }
+
+    /** The rock shatters on the goat. */
+    @Override
+    public void onCollide(GameSession session) {
+        remove();
+        session.burst(getX() + getWidth() / 2.0, getY() + getHeight() / 2.0, DEBRIS, 16, 6);
+        session.hurtPlayer();
     }
 
     /** Lumpy ellipse with one empty pixel of padding all round for the outline. */
@@ -158,8 +191,8 @@ public class Rock {
 
     /** Which spin frame to show. The rock turns as it travels, so slow-motion slows the spin too. */
     private int frameIndex() {
-        double radius = Math.max(width, height) / 2.0;
-        double turns = (spinDir * y * 0.5 + x) / radius * FRAME_COUNT / (2 * Math.PI);
+        double radius = Math.max(getWidth(), getHeight()) / 2.0;
+        double turns = (spinDir * getY() * 0.5 + getX()) / radius * FRAME_COUNT / (2 * Math.PI);
         return Math.floorMod((int) Math.floor(turns), FRAME_COUNT);
     }
 
@@ -170,11 +203,11 @@ public class Rock {
         g2.drawImage(img, MountainArt.snap((int) (cx - fw / 2.0)), MountainArt.snap((int) (cy - fh / 2.0)), fw, fh, null);
     }
 
-    public void draw(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g;
+    @Override
+    public void draw(Graphics2D g2, int tick) {
         int s = MountainArt.P;
-        int sx = MountainArt.snap((int) x) - s; // compensate for the outline padding
-        int sy = MountainArt.snap((int) y) - s;
+        int sx = MountainArt.snap((int) getX()) - s; // compensate for the outline padding
+        int sy = MountainArt.snap((int) getY()) - s;
         int dw = sprite.getWidth() * s;
         int dh = sprite.getHeight() * s;
         double cx = sx + dw / 2.0, cy = sy + dh / 2.0;
@@ -205,10 +238,14 @@ public class Rock {
         double px = -by, py = bx;               // sideways offset between the two streaks
         double cx = sx + dw / 2.0, cy = sy + dh / 2.0;
         double reach = Math.abs(bx) * dw / 2.0 + Math.abs(by) * dh / 2.0 + s; // start past the rock's edge
-        int[] counts = {3, 4};
+        // Faster rocks leave longer streaks, fading away from the rock.
+        int n = 3 + (int) Math.round(Math.hypot(vx, speed) * 0.9);
+        int[] counts = {n - 1, n + 1};
         double[] offsets = {-dw / 6.0, dw / 6.0};
         for (int k = 0; k < counts.length; k++) {
             for (int i = 0; i < counts[k]; i++) {
+                float alpha = 0.7f * (1f - i / (float) counts[k]);
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
                 double d = reach + i * s;
                 int tx = MountainArt.snap((int) (cx + bx * d + px * offsets[k]));
                 int ty = MountainArt.snap((int) (cy + by * d + py * offsets[k]));
@@ -217,7 +254,52 @@ public class Rock {
         }
     }
 
+    @Override
     public Rectangle getBounds() {
-        return new Rectangle((int) x + width / 5, (int) y + height / 5, width * 3 / 5, height * 3 / 5);
+        int w = getWidth(), h = getHeight();
+        return new Rectangle((int) getX() + w / 5, (int) getY() + h / 5, w * 3 / 5, h * 3 / 5);
+    }
+
+    /**
+     * A flashing "!" sign above the drop point: an upright triangle with a light
+     * halo and a dark outline, so it stands out on any cliff colour.
+     */
+    @Override
+    public void drawWarning(Graphics2D g, double timeLeft) {
+        int s = MountainArt.P;
+        boolean on = ((int) timeLeft / 8) % 2 == 0;
+        int cx = MountainArt.snap((int) getX() + getWidth() / 2);
+        final int rows = 11;
+        int top = 3 * s;
+
+        // Light halo, one pixel bigger than the outline on every side.
+        g.setColor(new Color(0xfff6c4));
+        g.fillRect(cx - s, top - s, 2 * s, s); // cap above the tip
+        for (int i = 0; i <= rows + 1; i++) {
+            int half = signHalf(Math.min(i, rows));
+            g.fillRect(cx - (half + 2) * s, top + i * s, (2 * half + 4) * s, s);
+        }
+        // Dark outline: the triangle widens by one pixel on each side every second row.
+        g.setColor(new Color(0x2a0a0e));
+        for (int i = 0; i <= rows; i++) {
+            int half = signHalf(i);
+            g.fillRect(cx - (half + 1) * s, top + i * s, (2 * half + 2) * s, s);
+        }
+        // Flashing fill, one pixel inside the outline.
+        g.setColor(on ? new Color(0xffd23f) : new Color(0xffee70));
+        for (int i = 1; i < rows; i++) {
+            int inner = signHalf(i) - 1;
+            if (inner < 1) continue; // the narrow tip is outline only
+            g.fillRect(cx - inner * s, top + i * s, 2 * inner * s, s);
+        }
+        // "!" in the wide lower part of the triangle: a bar, a gap, then a dot.
+        g.setColor(new Color(0x2a0a0e));
+        g.fillRect(cx - s, top + 5 * s, 2 * s, (rows - 7) * s);
+        g.fillRect(cx - s, top + (rows - 1) * s, 2 * s, s);
+    }
+
+    /** Half-width (in art pixels) of the sign's outline on a given row. */
+    private static int signHalf(int row) {
+        return (row + 1) / 2;
     }
 }

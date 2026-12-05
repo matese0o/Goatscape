@@ -17,23 +17,23 @@ public class SettingsPanel extends ScreenPanel {
         resetBtn = addButton(new PixelButton("RESET PROGRESS", PixelButton.Style.RED, PixelButton.Icon.EXIT, 26f), 300, 56);
         backBtn = addButton(new PixelButton("BACK", PixelButton.Style.GREEN, PixelButton.Icon.BACK, 30f), 240, 60);
 
-        musicMinus.addActionListener(e -> setMusic(Save.musicLevel() - 1));
-        musicPlus.addActionListener(e -> setMusic(Save.musicLevel() + 1));
-        sfxMinus.addActionListener(e -> setSfx(Save.sfxLevel() - 1));
-        sfxPlus.addActionListener(e -> setSfx(Save.sfxLevel() + 1));
+        musicMinus.addActionListener(e -> setMusic(Save.get().musicLevel() - 1));
+        musicPlus.addActionListener(e -> setMusic(Save.get().musicLevel() + 1));
+        sfxMinus.addActionListener(e -> setSfx(Save.get().sfxLevel() - 1));
+        sfxPlus.addActionListener(e -> setSfx(Save.get().sfxLevel() + 1));
         resetBtn.addActionListener(e -> resetProgress());
         backBtn.addActionListener(e -> back());
     }
 
     private void setMusic(int level) {
-        Save.setMusicLevel(level);
+        Save.get().setMusicLevel(level);
         music.applyMusicVolume();
         music.playSFX("click.wav");
         repaint();
     }
 
     private void setSfx(int level) {
-        Save.setSfxLevel(level);
+        Save.get().setSfxLevel(level);
         music.playSFX("pickup"); // preview at the new volume
         repaint();
     }
@@ -44,7 +44,7 @@ public class SettingsPanel extends ScreenPanel {
                 "Reset best score, best altitude, runs and unlocked skins?\nVolume settings are kept.",
                 "Reset progress", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (choice == JOptionPane.OK_OPTION) {
-            Save.resetProgress();
+            Save.get().resetProgress();
             repaint();
         }
     }
@@ -68,8 +68,8 @@ public class SettingsPanel extends ScreenPanel {
         g.setFont(Fonts.get(32f));
         text(g, "MUSIC", 48, 186, Color.WHITE);
         text(g, "SOUND", 48, 262, Color.WHITE);
-        drawBar(g, 260, 156, Save.musicLevel());
-        drawBar(g, 260, 232, Save.sfxLevel());
+        drawBar(g, 260, 156, Save.get().musicLevel());
+        drawBar(g, 260, 232, Save.get().sfxLevel());
 
         g.setFont(Fonts.get(28f));
         text(g, "DISPLAY", 48, 334, GOLD);
@@ -79,8 +79,8 @@ public class SettingsPanel extends ScreenPanel {
         text(g, "The cliff stretches to fit any window size.", 48, 394, SOFT);
 
         g.setFont(Fonts.get(20f));
-        center(g, "Best " + Save.bestScore() + "   -   " + Save.bestAltitude() + " m   -   "
-                + Save.runs() + " runs", VW / 2, 500, MUTED);
+        center(g, "Best " + Save.get().bestScore() + "   -   " + Save.get().bestAltitude() + " m   -   "
+                + Save.get().runs() + " runs", VW / 2, 500, MUTED);
     }
 
     /** Ten chunky volume segments. */

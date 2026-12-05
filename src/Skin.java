@@ -14,7 +14,7 @@ public enum Skin {
     }
 
     public boolean unlocked() {
-        return Save.bestAltitude() >= unlockAltitude;
+        return Save.get().bestAltitude() >= unlockAltitude;
     }
 
     public Skin next() {

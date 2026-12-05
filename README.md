@@ -100,6 +100,90 @@ You only need to run `javac` again after changing the code.
 | Green window button or Ctrl+Cmd+F (macOS) | Toggle full screen |
 | Maximize button (Windows) | Fill the screen |
 
+## Tests
+
+The JUnit 5 runner is included in `lib/`, so there is nothing to install. The
+tests run without opening a window and use their own save store, so they never
+touch your real scores.
+
+macOS:
+
+```sh
+javac -d out -cp lib/junit-platform-console-standalone-1.14.5.jar src/*.java test/*.java
+java -Djava.awt.headless=true -jar lib/junit-platform-console-standalone-1.14.5.jar execute -cp out:src --scan-classpath
+```
+
+Windows:
+
+```bat
+javac -d out -cp lib\junit-platform-console-standalone-1.14.5.jar src\*.java test\*.java
+java -Djava.awt.headless=true -jar lib\junit-platform-console-standalone-1.14.5.jar execute -cp "out;src" --scan-classpath
+```
+
+In VS Code, the tests also show up in the **Testing** panel.
+
+| Test class | What it checks |
+| --- | --- |
+| `PlayerTest` | Hearts, helmet, invincibility, walking, ice sliding, dash and cooldown |
+| `GameStateTest` | Which state changes are allowed |
+| `GameSessionTest` | Whole runs: countdown, pause, scoring, collisions, pickups, game over and saving, plus a 20,000-frame random run |
+| `HazardSpawnerTest` | The hazard factory: rock kinds by altitude, speeds, positions, avalanche gaps |
+| `MysteryCrateTest` | Crate effects and their timers |
+| `SaveTest` | Best scores, volume limits, progress reset and skin unlocks |
+
+## Design
+
+The code follows Model-View-Controller:
+
+- **Model:** `GameSession` holds one run: the goat, everything on the cliff,
+  the score and the `GameState`. It has no Swing code.
+- **View:** each `GameObject` draws itself, and `HudRenderer` draws the HUD
+  and overlays.
+- **Controller:** `GamePanel` runs the 60 fps timer, turns keys into input and
+  shows the right buttons for the state.
+
+### Class hierarchy
+
+```
+GameObject (abstract)
+├── Player
+├── IcePatch
+├── Particle
+├── Hazard (abstract, implements Collidable)
+│   ├── Rock
+│   │   ├── Pebble
+│   │   └── Boulder
+│   └── Avalanche
+└── Pickup (abstract, implements Collidable)
+    ├── Edelweiss
+    ├── Helmet
+    ├── Hourglass
+    └── MysteryCrate
+
+ScreenPanel (abstract, extends JPanel)
+├── HelpPanel
+└── SettingsPanel
+```
+
+### OOP principles
+
+| Principle | Where |
+| --- | --- |
+| Encapsulation | Fields are private. For example, `Player` keeps its hearts, helmet and dash timers private, and only `takeHit()`, `giveHelmet()` and `startDash()` change them. |
+| Abstraction | `GameObject`, `Hazard` and `Pickup` are abstract classes. `Collidable` and `SoundPlayer` are interfaces. |
+| Inheritance | `Pebble` and `Boulder` extend `Rock`, which extends `Hazard`, which extends `GameObject`. |
+| Polymorphism | `GamePanel` draws every object with one `draw()` call, and `CollisionManager` calls `onCollide()` without knowing what was hit. Each `Pickup` overrides `apply()`, and each `Hazard` draws its own warning sign. |
+
+### Design patterns
+
+| Pattern | Where |
+| --- | --- |
+| Factory | `HazardSpawner.createRock()` returns a `Pebble`, `Rock` or `Boulder` for the altitude. `createPickup()` does the same for pickups. |
+| Singleton | `Save.get()` and `MusicManager.getInstance()` |
+| State | `GameState` lists the states and which changes between them are allowed. `GameSession` refuses any other change. |
+| Template method | `Pickup.onCollide()` plays the shared chime and sparkle, then calls each subclass's `apply()`. |
+| Strategy (dependency injection) | `GameSession` gets a `SoundPlayer` and a `Random` passed in: the real ones in the game, and a silent player and a seeded `Random` in tests. |
+
 ## Project layout
 
 | Path | Contents |
@@ -110,12 +194,19 @@ You only need to run `javac` again after changing the code.
 | `src/HelpPanel.java`, `src/SettingsPanel.java` | How to Play and Settings screens |
 | `src/ScreenPanel.java` | Shared base for the menu screens |
 | `src/PixelButton.java` | Pixel-art 3D buttons with icons |
-| `src/GamePanel.java` | Gameplay loop, hazards, pickups, HUD, pause and game over |
-| `src/Rock.java`, `src/Avalanche.java`, `src/IcePatch.java`, `src/Warning.java` | Hazards |
-| `src/Pickup.java`, `src/Particle.java` | Pickups and visual effects |
+| `src/GamePanel.java` | Game screen controller: timer, keys, buttons and drawing |
+| `src/GameSession.java`, `src/GameState.java` | One run's rules and state (the model) |
+| `src/HazardSpawner.java`, `src/CollisionManager.java` | Hazard and pickup factory, collision checks |
+| `src/HudRenderer.java` | HUD, banners, briefing card and overlays |
+| `src/GameObject.java`, `src/Collidable.java`, `src/SoundPlayer.java` | Base class and interfaces |
+| `src/Hazard.java`, `src/Rock.java`, `src/Pebble.java`, `src/Boulder.java`, `src/Avalanche.java`, `src/Warning.java` | Hazards and their warnings |
+| `src/Pickup.java`, `src/Edelweiss.java`, `src/Helmet.java`, `src/Hourglass.java`, `src/MysteryCrate.java`, `src/CrateEffect.java` | Pickups and crate effects |
+| `src/IcePatch.java`, `src/Particle.java` | Ice and visual effects |
 | `src/Player.java`, `src/Skin.java` | The goat and its skins |
 | `src/MountainArt.java` | Pixel-art renderer for scenery, altitude zones and the goat |
 | `src/MusicManager.java`, `src/Sfx.java` | Music, and sound effects generated in code |
 | `src/Save.java` | Saved scores, unlocks and settings (Java Preferences) |
 | `src/Fonts.java` | Loads the Jersey 10 pixel font |
 | `src/assets/` | Icon, fonts and audio |
+| `test/` | JUnit tests |
+| `lib/` | JUnit 5 standalone runner |

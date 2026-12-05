@@ -5,85 +5,56 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
-/** A collectible on the cliff face: bonus flower, helmet or slow-motion hourglass. */
-public class Pickup {
-    public enum Kind { EDELWEISS, HELMET, SLOWMO, CRATE }
+/**
+ * A collectible on the cliff face. Collecting one always plays a chime and a
+ * sparkle; what it then does is up to each subclass ({@link #apply}).
+ */
+public abstract class Pickup extends GameObject implements Collidable {
+    private static final int SIZE = 36;
 
-    public static final BufferedImage EDELWEISS_IMG = MountainArt.sprite(new String[]{
-        "...KWK...",
-        "..KWWWK..",
-        "KWKWYWKWK",
-        "KWWYYYWWK",
-        ".KWYOYWK.",
-        "KWWYYYWWK",
-        "KWKWYWKWK",
-        "..KWWWK..",
-        "...KGK...",
-    }, "KWYOG", 0x3b4a3a, 0xfdfdf4, 0xffd23f, 0xe09a1a, 0x4f8a3a);
-
-    public static final BufferedImage HELMET_IMG = MountainArt.sprite(new String[]{
-        "...KKKK...",
-        "..KYYYYK..",
-        ".KYWYYYYK.",
-        ".KYWYYYYK.",
-        ".KYYYYYYK.",
-        "KKKKKKKKKK",
-        "KOOOOOOOOK",
-        ".KKKKKKKK.",
-    }, "KYWO", 0x5a3a10, 0xffc93c, 0xfff3b0, 0xe0952a);
-
-    public static final BufferedImage SLOWMO_IMG = MountainArt.sprite(new String[]{
-        "KKKKKKK",
-        "KWCCCWK",
-        ".KCCCK.",
-        "..KCK..",
-        "...K...",
-        "..KSK..",
-        ".KWSWK.",
-        "KWSSSWK",
-        "KKKKKKK",
-    }, "KWCS", 0x1d3550, 0xd8f1ff, 0x7fd3ff, 0x3a9ad9);
-
-    public static final BufferedImage CRATE_IMG = MountainArt.sprite(new String[]{
-    "KKKKKKKKK",
-    "KLLLLLLLK",
-    "KLBYYYBLK",
-    "KLBBBYBLK",
-    "KLBBYYBLK",
-    "KLBBYBBLK",
-    "KLBBBBBLK",
-    "KLBBYBBLK",
-    "KKKKKKKKK",
-    }, "KLBY", 0x3a2410, 0xd9a15b, 0xa8744a, 0xffd23f);
-
-    final Kind kind;
-    double x, y;
-
-    public Pickup(Kind kind, double x, double y) {
-        this.kind = kind;
-        this.x = x;
-        this.y = y;
+    protected Pickup(double x, double y) {
+        super(x, y, SIZE, SIZE);
     }
 
-    public BufferedImage image() {
-        return switch (kind) {
-            case EDELWEISS -> EDELWEISS_IMG;
-            case HELMET -> HELMET_IMG;
-            case SLOWMO -> SLOWMO_IMG;
-            case CRATE -> CRATE_IMG;
-        };
+    /** The pixel-art sprite for this pickup. */
+    public abstract BufferedImage image();
+
+    /** The pickup's effect on the run. */
+    protected abstract void apply(GameSession session);
+
+    /** Where floating text about this pickup appears. */
+    protected int labelX() {
+        return (int) getX() + SIZE / 2;
     }
 
+    /** Template method: shared feedback, then the subclass's own effect. */
+    @Override
+    public final void onCollide(GameSession session) {
+        remove();
+        session.sound("pickup");
+        session.burst(labelX(), getY() + SIZE / 2.0, new int[]{0xffffff, 0xffd23f, 0xfff6c4}, 14, 4);
+        apply(session);
+    }
+
+    /** Pickups ride down with the cliff. */
+    @Override
+    public void update(GameSession session, double ws) {
+        moveBy(0, SCROLL_SPEED * ws);
+    }
+
+    /** A little larger than the sprite, so pickups are easy to grab. */
+    @Override
     public Rectangle getBounds() {
-        return new Rectangle((int) x - 6, (int) y - 6, 48, 48);
+        return new Rectangle((int) getX() - 6, (int) getY() - 6, 48, 48);
     }
 
+    @Override
     public void draw(Graphics2D g, int tick) {
         BufferedImage img = image();
         int s = MountainArt.P;
         int bob = ((tick / 10) % 2) * s;
-        int dx = MountainArt.snap((int) x);
-        int dy = MountainArt.snap((int) y) - bob;
+        int dx = MountainArt.snap((int) getX());
+        int dy = MountainArt.snap((int) getY()) - bob;
         // Soft glow so pickups read clearly against the rock.
         Composite old = g.getComposite();
         float pulse = 0.25f + 0.15f * (float) Math.sin(tick / 6.0);

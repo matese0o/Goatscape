@@ -1,8 +1,19 @@
 import java.net.URL;
 import javax.sound.sampled.*;
 
-/** Background music and sound effects, with volumes from {@link Save}. */
-public class MusicManager {
+/**
+ * Background music and sound effects, with volumes from {@link Save}.
+ * Singleton: there is one audio system, so there is one manager, from {@link #getInstance()}.
+ */
+public final class MusicManager implements SoundPlayer {
+
+    private static final MusicManager INSTANCE = new MusicManager();
+
+    private MusicManager() {}
+
+    public static MusicManager getInstance() {
+        return INSTANCE;
+    }
 
     /** Loudness of the music at full volume, in decibels. */
     private static final float MUSIC_BASE_DB = -8f;
@@ -42,12 +53,13 @@ public class MusicManager {
 
     /** Re-reads the music volume setting and applies it to the playing track. */
     public void applyMusicVolume() {
-        setGain(clip, MUSIC_BASE_DB, Save.musicLevel());
+        setGain(clip, MUSIC_BASE_DB, Save.get().musicLevel());
     }
 
     /** Plays a synthesised effect (see {@link Sfx}) or a WAV file from assets/audio. */
+    @Override
     public void playSFX(String name) {
-        int level = Save.sfxLevel();
+        int level = Save.get().sfxLevel();
         if (level <= 0) return;
         try {
             Clip sfx = AudioSystem.getClip();
