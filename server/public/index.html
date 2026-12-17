@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Goatscape: a pixel-art mountain goat arcade game</title>
+<title>Goatscape</title>
 <meta name="description" content="Goatscape is a free pixel-art arcade game you play right in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
 <!-- Link previews (and the dcism.org project showcase) use these. -->
 <meta property="og:type" content="website">
@@ -14,7 +14,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="assets/icon.png">
+<!-- Tab icons, cropped to the artwork so they fill the tab's icon space. -->
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
   @font-face {
     font-family: "Jersey 10";
@@ -51,7 +56,7 @@
   .loading {
     position: absolute; inset: 0; z-index: 10;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    background: #0b111c; transition: opacity .5s ease;
+    background: #0b111c; transition: opacity .7s ease-in-out; will-change: opacity;
   }
   .loading.done { opacity: 0; pointer-events: none; }
   .loading img { width: 96px; height: 96px; image-rendering: pixelated; animation: hop 0.9s steps(2) infinite; }
@@ -73,7 +78,7 @@
 </head>
 <body>
   <div class="bar">
-    <span class="home"><img src="assets/icon.png" alt="">GOATSCAPE</span>
+    <span class="home"><img src="assets/favicon-64.png" alt="">GOATSCAPE</span>
     <span class="hint">Click the game first, then play with
       <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> and <kbd>SPACE</kbd>.</span>
     <button class="btn" id="full" type="button">FULL SCREEN</button>
@@ -206,18 +211,46 @@
       setTimeout(function () { layer.remove(); }, ms + 100);
     }
 
-    // The loading screen stays up until the game's menu has started (it asks
-    // for its music then), so CheerpJ's own start-up messages are never seen.
-    var readyTimer = null;
-    function gameReady() {
+    // The loading screen stays up until the menu is really on screen: once the
+    // game has started (it asks for the menu music then), the page looks at
+    // the game's picture until it is drawn and has stayed drawn for a moment,
+    // then fades the loading screen out. CheerpJ's own start-up messages and
+    // the half-drawn first frames are never seen.
+    var readyTimer = null, watching = false;
+    function hideLoading() {
       if (readyTimer) return;
-      readyTimer = setTimeout(function () { document.getElementById('loading').classList.add('done'); }, 200);
+      readyTimer = true;
+      document.getElementById('loading').classList.add('done');
+    }
+    function menuDrawn() {
+      var src = null;
+      document.querySelectorAll('#game canvas').forEach(function (c) {
+        if (!src || c.width * c.height > src.width * src.height) src = c;
+      });
+      if (!src || src.width < 100 || src.height < 100) return false;
+      var probe = document.createElement('canvas');
+      probe.width = 12; probe.height = 8;
+      var ctx = probe.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(src, 0, 0, 12, 8);
+      var d = ctx.getImageData(0, 0, 12, 8).data, colours = {};
+      for (var i = 0; i < d.length; i += 4) colours[(d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)] = 1;
+      return Object.keys(colours).length >= 12; // the menu is colourful; a blank window isn't
+    }
+    function gameReady() {
+      if (watching || readyTimer) return;
+      watching = true;
+      var drawnFor = 0;
+      var poll = setInterval(function () {
+        drawnFor = menuDrawn() ? drawnFor + 1 : 0;
+        if (drawnFor >= 3) { clearInterval(poll); hideLoading(); }
+      }, 100);
     }
     // Backup: hide it a few seconds after the game's window appears anyway.
     new MutationObserver(function (changes, observer) {
       if (!document.querySelector('#game .cjWindow')) return;
       observer.disconnect();
-      setTimeout(gameReady, 5000);
+      gameReady();
+      setTimeout(hideLoading, 8000);
     }).observe(document.getElementById('game'), { childList: true, subtree: true });
     setTimeout(function () {
       if (!readyTimer) document.getElementById('loading-text').textContent = 'Still loading... a slow connection can take a minute.';
