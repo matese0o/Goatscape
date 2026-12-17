@@ -1,9 +1,9 @@
 /**
  * Sound for the browser version. CheerpJ has no Java sound devices, so when
  * {@link App#isWeb()} is true, {@link MusicManager} sends its sounds here and
- * the play page plays them with the browser's own audio.
+ * the web page plays them with the browser's own audio.
  *
- * Each method is implemented in JavaScript, in {@code server/public/play/index.html}
+ * Each method is implemented in JavaScript, in {@code server/public/index.html}
  * ({@code Java_WebAudio_playMusic} and so on). They return straight away.
  * On the desktop they are never called.
  */

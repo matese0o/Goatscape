@@ -260,6 +260,10 @@ Differences in the browser (`App.isWeb()`, set by the web page):
   scaled up, and the briefing, pause and game-over screens are drawn once and
   reused while nothing on them moves. The washes then tint the mountain but
   not the goat and the hazards.
+- **Screen fades:** the desktop game fades from one screen to the next
+  itself. In the browser that would be slow, so the game calls `WebScreen`,
+  and the web page copies the screen being left onto a layer above the game
+  and fades it with the browser's own animation.
 - **Short windows:** a browser window can be shorter than the desktop
   minimum (760 px). The menu then moves its key-hint panel into the
   bottom-left corner so it stays in view.
@@ -450,6 +454,7 @@ ScreenPanel (abstract, extends JPanel)
 | `src/ScoreEntry.java`, `src/InitialsEntry.java` | A high-score row, and the arcade initials entry |
 | `src/Leaderboard.java`, `src/LeaderboardPanel.java` | The online board client and the High Scores screen |
 | `src/WebAudio.java` | Sound in the browser version, played by the web page |
+| `src/WebScreen.java` | Screen fades in the browser version, done by the web page |
 | `src/assets/leaderboard.properties` | The website address for the online board (blank = offline) |
 | `server/` | The website, the high-score API and the database setup (see [Website and online high scores](#website-and-online-high-scores)) |
 | `build-jar.sh` | Builds the game for the website (`server/public/Goatscape.jar`) |

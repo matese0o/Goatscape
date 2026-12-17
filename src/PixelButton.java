@@ -4,7 +4,8 @@ import javax.swing.JButton;
 
 /**
  * Chunky 3D pixel-art button: notched corners, a dark outline, a lit top edge
- * and a thick base. It lifts on hover and sinks when pressed.
+ * and a thick base. It lifts and lights up smoothly on hover, and sinks when
+ * pressed, staying down a moment so the press is seen before anything happens.
  */
 public class PixelButton extends JButton {
 
@@ -53,6 +54,16 @@ public class PixelButton extends JButton {
     private final Icon icon;
     private final float fontSize;
 
+    // Hover eases in and out instead of snapping: 0 = resting, 1 = fully lit.
+    private static final int HOVER_MS = 110;
+    // After a click the button stays pressed this long before acting, so the
+    // press is seen before the screen changes.
+    private static final int PRESS_HOLD_MS = 90;
+    private float hoverT;
+    private long lastStep;
+    private boolean holding;
+    private final javax.swing.Timer hoverTimer = new javax.swing.Timer(15, e -> stepHover());
+
     public PixelButton(String text, Style style, Icon icon, float fontSize) {
         super(text);
         this.style = style;
@@ -65,6 +76,47 @@ public class PixelButton extends JButton {
         setFocusable(false);
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        getModel().addChangeListener(e -> {
+            if (!hoverTimer.isRunning() && hoverT != hoverTarget()) {
+                lastStep = System.nanoTime();
+                hoverTimer.start();
+            }
+        });
+    }
+
+    private float hoverTarget() {
+        return isEnabled() && getModel().isRollover() ? 1f : 0f;
+    }
+
+    private void stepHover() {
+        long now = System.nanoTime();
+        float d = (now - lastStep) / 1e6f / HOVER_MS;
+        lastStep = now;
+        float target = hoverTarget();
+        hoverT = hoverT < target ? Math.min(target, hoverT + d) : Math.max(target, hoverT - d);
+        if (hoverT == target) hoverTimer.stop();
+        repaint();
+    }
+
+    @Override
+    protected void fireActionPerformed(java.awt.event.ActionEvent event) {
+        if (holding) return;
+        holding = true;
+        repaint();
+        javax.swing.Timer t = new javax.swing.Timer(PRESS_HOLD_MS, e -> {
+            holding = false;
+            repaint();
+            super.fireActionPerformed(event);
+        });
+        t.setRepeats(false);
+        t.start();
+    }
+
+    private static Color mix(Color a, Color b, float t) {
+        return new Color(
+                Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
     @Override
@@ -73,11 +125,12 @@ public class PixelButton extends JButton {
         int w = getWidth() - getWidth() % S;
         int h = getHeight() - getHeight() % S;
         boolean enabled = isEnabled();
-        boolean hover = enabled && getModel().isRollover();
-        boolean pressed = enabled && getModel().isPressed() && getModel().isArmed();
+        boolean pressed = enabled && (holding || (getModel().isPressed() && getModel().isArmed()));
+        float ease = hoverT * hoverT * (3f - 2f * hoverT);
 
         int depth = 2 * S;
-        int lift = pressed ? depth : (hover ? 0 : S / 2);
+        // Resting sits half an art pixel down; hover lifts it smoothly; press sinks it.
+        int lift = pressed ? depth : Math.round((S / 2) * (1f - ease));
         int top = lift;
         int faceH = h - depth - S;
 
@@ -86,7 +139,7 @@ public class PixelButton extends JButton {
         notched(g2, S, depth + S, w - 2 * S, h - depth - 2 * S, style.depth);
 
         // Face.
-        Color face = !enabled ? new Color(0x8a8f96) : hover ? style.light : style.face;
+        Color face = !enabled ? new Color(0x8a8f96) : mix(style.face, style.light, ease);
         notched(g2, 0, top, w, faceH + S, OUTLINE);
         g2.setColor(face);
         g2.fillRect(2 * S, top + S, w - 4 * S, faceH - S);

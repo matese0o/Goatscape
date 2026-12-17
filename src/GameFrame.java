@@ -17,6 +17,7 @@ public class GameFrame extends JFrame {
 
     /** Fades from the previous screen into the next one. */
     private final Fade fade = new Fade();
+    private static final int FADE_MS = 280;
 
     public GameFrame(String title, MusicManager musicManager) {
         setTitle(title);
@@ -51,7 +52,8 @@ public class GameFrame extends JFrame {
         setGlassPane(fade);
 
         setVisible(true);
-        fade.start(null, 500);
+        // In the browser the web page's loading screen fades into the menu instead.
+        if (!App.isWeb()) fade.start(null, 500);
     }
 
     /** Uses the Goatscape logo for the window, the Windows taskbar and the macOS Dock. */
@@ -68,6 +70,15 @@ public class GameFrame extends JFrame {
 
     /** Switches to another screen and gives it keyboard focus. */
     public void showPanel(JComponent panel) {
+        if (App.isWeb()) {
+            // The web page fades the screen being left (see WebScreen).
+            WebScreen.fadeOut(FADE_MS);
+            setContentPane(panel);
+            revalidate();
+            repaint();
+            SwingUtilities.invokeLater(panel::requestFocusInWindow);
+            return;
+        }
         // A picture of the screen being left, faded out over the new one.
         java.awt.Container old = getContentPane();
         BufferedImage before = null;
@@ -80,7 +91,7 @@ public class GameFrame extends JFrame {
         setContentPane(panel);
         revalidate();
         repaint();
-        fade.start(before, 260);
+        fade.start(before, FADE_MS);
         SwingUtilities.invokeLater(panel::requestFocusInWindow);
     }
 
