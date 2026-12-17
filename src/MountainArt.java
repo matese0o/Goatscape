@@ -51,15 +51,29 @@ public final class MountainArt {
 
     private static BufferedImage canvas;
     private static int[] pixels;
-    private static int[] backdrop;
+    // The distant scenery of every zone at the current size. The zone in play is
+    // built at once; the others are built in the background so that reaching a
+    // new zone just swaps the picture (building one takes a moment in the browser).
+    private static final int[][] backdrops = new int[SKIES.length][];
+    private static java.util.concurrent.Future<?>[] backdropJobs = new java.util.concurrent.Future<?>[SKIES.length];
+    private static final java.util.concurrent.ExecutorService BUILDER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "scenery");
+                t.setDaemon(true);
+                return t;
+            });
     private static int canvasW;
     private static int canvasH;
 
-    // Cliff rows already drawn, by height on the mountain (wy). A row depends only
-    // on wy, the width and the zone, so each is drawn once and then copied.
-    private static int[] cliffRows;
-    private static int[] cliffRowWy;
-    private static int cliffRowsW = -1, cliffRowsBiome = -1;
+    // Cliff rows already drawn, by height on the mountain (wy), one store per zone.
+    // A row depends only on wy, the width and the zone, so each is drawn once and
+    // then copied. The next zone's rows for the cliff on screen are drawn a few
+    // at a time in advance, so reaching that zone doesn't redraw the whole cliff
+    // in one frame.
+    private static final int[][] cliffRows = new int[SKIES.length][];
+    private static final int[][] cliffRowWy = new int[SKIES.length][];
+    private static int cliffRowsW = -1, cliffSlots = -1;
+    private static final int ROWS_AHEAD_PER_FRAME = 8;
 
     private MountainArt() {}
 
@@ -97,16 +111,13 @@ public final class MountainArt {
 
     /** Switches the scenery palette for an altitude zone. */
     public static void setBiome(int b) {
-        if (b != biome) {
-            biome = b;
-            canvas = null; // rebuild the backdrop
-        }
+        biome = b;
     }
 
     /** Recolours a scenery pixel for the current altitude zone. */
-    private static int tint(int c) {
+    private static int tint(int c, int zone) {
         int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
-        switch (biome) {
+        switch (zone) {
             case 1 -> { // warm sunset light on red sandstone
                 r = Math.min(255, r * 112 / 100 + 10);
                 g = g * 90 / 100;
@@ -146,10 +157,10 @@ public final class MountainArt {
             canvasH = h;
             canvas = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
             pixels = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
-            backdrop = buildBackdrop(w, h);
+            prepareBackdrops(w, h);
         }
 
-        System.arraycopy(backdrop, 0, pixels, 0, pixels.length);
+        System.arraycopy(backdropFor(biome), 0, pixels, 0, pixels.length);
         drawClouds(w, h, scrollOffset);
         drawCliffFace(w, h, scrollOffset / P);
         for (int tint : tints) blend(pixels, tint);
@@ -157,6 +168,34 @@ public final class MountainArt {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g.drawImage(canvas, 0, 0, w * P, h * P, null);
+    }
+
+    /** Starts building every zone's scenery for a new size (the old size's are dropped). */
+    private static void prepareBackdrops(int w, int h) {
+        for (int z = 0; z < SKIES.length; z++) {
+            if (backdropJobs[z] != null) backdropJobs[z].cancel(false);
+            backdrops[z] = null;
+        }
+        java.util.concurrent.Future<?>[] jobs = new java.util.concurrent.Future<?>[SKIES.length];
+        for (int z = 0; z < SKIES.length; z++) {
+            final int zone = z;
+            final int[][] into = backdrops;
+            jobs[z] = BUILDER.submit(() -> {
+                int[] built = buildBackdrop(w, h, zone);
+                synchronized (into) {
+                    if (canvasW == w && canvasH == h && into[zone] == null) into[zone] = built;
+                }
+            });
+        }
+        backdropJobs = jobs;
+    }
+
+    /** The scenery of a zone at the current size, built now if it isn't ready yet. */
+    private static int[] backdropFor(int zone) {
+        synchronized (backdrops) {
+            if (backdrops[zone] == null) backdrops[zone] = buildBackdrop(canvasW, canvasH, zone);
+            return backdrops[zone];
+        }
     }
 
     /** Lays a see-through colour (ARGB) over every pixel, like a translucent fillRect. */
@@ -174,7 +213,7 @@ public final class MountainArt {
     }
 
     /** Static distant scenery: sky, two snowy ranges, valley haze and pines. */
-    private static int[] buildBackdrop(int w, int h) {
+    private static int[] buildBackdrop(int w, int h, int zone) {
         int[] out = new int[w * h];
         java.util.Arrays.fill(out, -1); // -1 = sky, filled in at the end
 
@@ -207,14 +246,14 @@ public final class MountainArt {
         drawPines(out, w, h, valley + 6, 0x2d5f48, 0x21483a, 11);
         drawPines(out, w, h, forest + 2, 0x2f7048, 0x1d4c33, 23);
 
-        int[] sky = SKIES[biome];
+        int[] sky = SKIES[zone];
         int horizon = h * 62 / 100;
         boolean[] isSky = new boolean[w * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int i = y * w + x;
                 if (out[i] != -1) {
-                    out[i] = tint(out[i]);
+                    out[i] = tint(out[i], zone);
                     continue;
                 }
                 isSky[i] = true;
@@ -222,7 +261,7 @@ public final class MountainArt {
                 int band = (int) t;
                 if (band < sky.length - 1 && t - band > BAYER[y & 3][x & 3]) band++;
                 int c = sky[band];
-                if (biome == 3) { // stars
+                if (zone == 3) { // stars
                     int k = hash(x, y * 3 + 7) % 150;
                     if (k == 0) c = 0xffffff;
                     else if (k == 1) c = 0x9fb4ff;
@@ -230,8 +269,8 @@ public final class MountainArt {
                 out[i] = c;
             }
         }
-        if (biome == 3) drawDisc(out, isSky, w, h, w * 78 / 100, h * 13 / 100, Math.max(4, w / 40), 0xf4f1dc, 0xd8d4bc);
-        if (biome == 1) drawDisc(out, isSky, w, h, w * 22 / 100, h * 40 / 100, Math.max(5, w / 22), 0xffe0a0, 0xffc77a);
+        if (zone == 3) drawDisc(out, isSky, w, h, w * 78 / 100, h * 13 / 100, Math.max(4, w / 40), 0xf4f1dc, 0xd8d4bc);
+        if (zone == 1) drawDisc(out, isSky, w, h, w * 22 / 100, h * 40 / 100, Math.max(5, w / 22), 0xffe0a0, 0xffc77a);
         return out;
     }
 
@@ -336,36 +375,70 @@ public final class MountainArt {
     /** The scrolling boulder cliff the goat climbs. */
     private static void drawCliffFace(int w, int h, int scroll) {
         int slots = h + 16;
-        if (cliffRows == null || cliffRowsW != w || cliffRowsBiome != biome || cliffRowWy.length < slots) {
-            cliffRows = new int[slots * w];
-            cliffRowWy = new int[slots];
-            java.util.Arrays.fill(cliffRowWy, Integer.MIN_VALUE);
+        if (cliffRowsW != w || cliffSlots < slots) {
+            for (int z = 0; z < SKIES.length; z++) {
+                cliffRows[z] = null;
+                cliffRowWy[z] = null;
+            }
             cliffRowsW = w;
-            cliffRowsBiome = biome;
+            cliffSlots = slots;
         }
-        int rows = cliffRowWy.length;
+        int[] rowsOf = zoneRows(biome);
         for (int y = 0; y < h; y++) {
             int wy = y - scroll;
-            int left = cliffLeft(w) - wobble(wy, 11);
-            int right = cliffRight(w) + wobble(wy, 23);
-            int from = Math.max(0, left);
-            int to = Math.min(w, right);
-            if (from >= to) continue;
-            int slot = Math.floorMod(wy, rows);
-            if (cliffRowWy[slot] != wy) {
-                int base = slot * w;
-                for (int x = from; x < to; x++) {
-                    int c;
-                    if (x == left || x == right - 1) c = CLIFF_OUTLINE;
-                    else if (x < left + 3) c = RIM_LIT;
-                    else if (x >= right - 3) c = RIM_SHADE;
-                    else c = rockTexture(x, wy);
-                    cliffRows[base + x] = tint(c);
-                }
-                cliffRowWy[slot] = wy;
-            }
-            System.arraycopy(cliffRows, slot * w + from, pixels, y * w + from, to - from);
+            int slot = cliffRow(biome, wy, w);
+            if (slot < 0) continue;
+            int from = Math.max(0, cliffLeft(w) - wobble(wy, 11));
+            int to = Math.min(w, cliffRight(w) + wobble(wy, 23));
+            System.arraycopy(rowsOf, slot * w + from, pixels, y * w + from, to - from);
         }
+
+        int next = biome + 1;
+        if (next < SKIES.length) {
+            int budget = ROWS_AHEAD_PER_FRAME;
+            for (int y = 0; y < h && budget > 0; y++) {
+                int wy = y - scroll;
+                int slot = Math.floorMod(wy, cliffSlots);
+                if (zoneRows(next) != null && cliffRowWy[next][slot] != wy) {
+                    cliffRow(next, wy, w);
+                    budget--;
+                }
+            }
+        }
+    }
+
+    private static int[] zoneRows(int zone) {
+        if (cliffRows[zone] == null) {
+            cliffRows[zone] = new int[cliffSlots * cliffRowsW];
+            cliffRowWy[zone] = new int[cliffSlots];
+            java.util.Arrays.fill(cliffRowWy[zone], Integer.MIN_VALUE);
+        }
+        return cliffRows[zone];
+    }
+
+    /** Draws cliff row wy of a zone into its store if it isn't there yet; returns its slot, or -1 if the row is empty. */
+    private static int cliffRow(int zone, int wy, int w) {
+        int left = cliffLeft(w) - wobble(wy, 11);
+        int right = cliffRight(w) + wobble(wy, 23);
+        int from = Math.max(0, left);
+        int to = Math.min(w, right);
+        if (from >= to) return -1;
+        int[] rows = zoneRows(zone);
+        int[] rowWy = cliffRowWy[zone];
+        int slot = Math.floorMod(wy, rowWy.length);
+        if (rowWy[slot] != wy) {
+            int base = slot * w;
+            for (int x = from; x < to; x++) {
+                int c;
+                if (x == left || x == right - 1) c = CLIFF_OUTLINE;
+                else if (x < left + 3) c = RIM_LIT;
+                else if (x >= right - 3) c = RIM_SHADE;
+                else c = rockTexture(x, wy, zone);
+                rows[base + x] = tint(c, zone);
+            }
+            rowWy[slot] = wy;
+        }
+        return slot;
     }
 
     private static int wobble(int wy, int seed) {
@@ -382,7 +455,7 @@ public final class MountainArt {
      * rocks stand out: fewer cracks, snow only in the snowfields and at night, no
      * random speckles, and soft dithered lighting on every stone.
      */
-    private static int rockTexture(int x, int wy) {
+    private static int rockTexture(int x, int wy, int zone) {
         final int grid = 20;
         int gx = Math.floorDiv(x, grid);
         int gy = Math.floorDiv(wy, grid);
@@ -429,7 +502,7 @@ public final class MountainArt {
         boolean rim = edge < 1.6f && !fused;
 
         // Snow only where it belongs: plenty in the snowfields, a little at night, none elsewhere.
-        int snowEvery = biome == 2 ? 3 : biome == 3 ? 12 : 0;
+        int snowEvery = zone == 2 ? 3 : zone == 3 ? 12 : 0;
         if (snowEvery > 0 && bestId % snowEvery == 0 && dy < -1) {
             return rim && slant < 0 ? 0xffffff : 0xe1e9f0; // snow cap
         }

@@ -9,6 +9,10 @@ cliff and dodge everything the mountain throws down at you.
 
 Made by **Peakfall Arcade**.
 
+## ▶ [Play Goatscape in your browser: goatscape.dcism.org](https://goatscape.dcism.org)
+
+No download needed. Use a computer with a keyboard.
+
 ## Project timeline
 
 | Date | What |
@@ -226,8 +230,9 @@ In VS Code, the tests also show up in the **Testing** panel.
 Goatscape is played in the browser at **https://goatscape.dcism.org**, on
 the DCISM server. Opening the address starts the game: the page runs the real
 Java game with [CheerpJ](https://cheerpj.com), a Java runtime for the browser
-(free for educational and non-commercial use, with a "Built with CheerpJ"
-credit, which the page shows). Nothing to download or install.
+(free for educational and non-commercial use). Nothing to download or install.
+When the window is smaller than the game's 700 x 760 layout, the page scales
+the whole game down to fit, so every panel and button stays in view.
 
 ```
 Browser:  goatscape.dcism.org  ->  CheerpJ runs /Goatscape.jar (Java 17)
@@ -255,6 +260,13 @@ Differences in the browser (`App.isWeb()`, set by the web page):
   scaled up, and the briefing, pause and game-over screens are drawn once and
   reused while nothing on them moves. The washes then tint the mountain but
   not the goat and the hazards.
+- **Screen size:** the page gives the game its size (`goatscape.width` and
+  `goatscape.height`), at least 700 x 760, and scales it down to fit smaller
+  windows. CheerpJ reads the mouse as if the game weren't scaled, so the page
+  corrects the position of every mouse event before CheerpJ sees it.
+- **New zones (both versions):** each zone's distant scenery is built in the
+  background, and the next zone's cliff rows are drawn a few a frame ahead,
+  so reaching a new zone doesn't stall a frame.
 - **Game speed (both versions):** the game moves in fixed 16 ms steps and
   catches up (up to 4 steps a frame) when a frame comes late, so a slow
   computer or browser shows fewer frames but runs at the same speed.

@@ -28,7 +28,15 @@ public class GameFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         // Open filling the screen; the game adapts to whatever size the window is.
-        setExtendedState(JFrame.MAXIMIZED_BOTH);
+        // In the browser the page says how big the game is (goatscape.width and
+        // goatscape.height): it scales the game down to fit small windows.
+        int webW = Integer.getInteger("goatscape.width", 0);
+        int webH = Integer.getInteger("goatscape.height", 0);
+        if (App.isWeb() && webW > 0 && webH > 0) {
+            setBounds(0, 0, Math.max(START_SIZE, webW), Math.max(760, webH));
+        } else {
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+        }
 
         // Start with menu panel
         setContentPane(new MenuPanel(this, music));

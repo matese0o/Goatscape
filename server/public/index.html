@@ -19,31 +19,33 @@
   .bar {
     flex: none;
     display: flex; align-items: center; gap: 18px;
-    height: 48px; padding: 0 16px;
+    height: 40px; padding: 0 14px;
     background: #17233a; border-bottom: 3px solid #dfe7f0;
   }
   .bar a { color: #e1ebf5; }
-  .home { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 30px/1 "Jersey 10", sans-serif; color: #fff !important; }
-  .home img { width: 30px; height: 30px; image-rendering: pixelated; }
-  .hint { flex: 1; color: #aac3dc; }
+  .home { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 26px/1 "Jersey 10", sans-serif; color: #fff !important; }
+  .home img { width: 26px; height: 26px; image-rendering: pixelated; }
+  .hint { flex: 1; color: #aac3dc; font-size: 14px; }
   .hint kbd { font: 13px/1 system-ui, sans-serif; padding: 2px 6px; border: 1px solid #aac3dc; border-bottom-width: 2px; color: #fff; }
   .btn {
-    font: 22px/1 "Jersey 10", sans-serif; color: #fff; cursor: pointer;
-    background: #4a8fd6; border: 3px solid #0b111c; padding: 6px 14px;
+    font: 20px/1 "Jersey 10", sans-serif; color: #fff; cursor: pointer;
+    background: #4a8fd6; border: 3px solid #0b111c; padding: 4px 12px;
     box-shadow: inset 0 3px 0 #86bdf2, inset 0 -4px 0 #2f68a8;
   }
-  .credit { font-size: 13px; color: #aac3dc; white-space: nowrap; }
 
-  .stage { flex: 1; overflow: auto; }
-  /* The game needs at least 700 x 760; smaller windows scroll. */
-  #game { width: 100%; height: 100%; min-width: 700px; min-height: 760px; }
+  /* The game needs at least 700 x 760. On a smaller window or screen it is
+     laid out at that size and scaled down to fit (see fit() below), so nothing
+     is cut off and nothing scrolls. */
+  .stage { flex: 1; position: relative; overflow: hidden; min-height: 0; background: #0b111c; }
+  #game { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #game canvas { image-rendering: pixelated; }
 
   .touch {
     display: none; margin: 10px 16px 0; padding: 10px 14px;
     background: #3a2a14; border: 2px solid #ffd666; color: #ffe9b0;
   }
   @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
-  @media (max-width: 760px) { .hint, .credit { display: none; } }
+  @media (max-width: 760px) { .hint { display: none; } }
 </style>
 <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
 </head>
@@ -53,7 +55,6 @@
     <span class="hint">Click the game first, then play with
       <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> and <kbd>SPACE</kbd>. The first load takes a moment.</span>
     <button class="btn" id="full" type="button">FULL SCREEN</button>
-    <a class="credit" href="https://cheerpj.com" rel="noopener">Built with CheerpJ</a>
   </div>
   <p class="touch">Goatscape needs a keyboard. Open this page on a computer to play.</p>
   <div class="stage"><div id="game"></div></div>
@@ -63,9 +64,60 @@
     window.addEventListener('keydown', function (e) {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
     });
+    // Full screen shows the whole stage (the game scales with it).
     document.getElementById('full').addEventListener('click', function () {
-      var el = document.getElementById('game');
+      var el = document.querySelector('.stage');
       if (el.requestFullscreen) el.requestFullscreen();
+    });
+
+    // Fit the game to the space it has. It is laid out once, at the stage's
+    // size or at 700 x 760 if the stage is smaller (goatFit, passed to the
+    // game), then scaled to fit the stage and centred, also after a resize and
+    // in full screen.
+    var MIN_W = 700, MIN_H = 760;
+    window.goatFit = (function () {
+      var stage = document.querySelector('.stage');
+      var w = stage.clientWidth, h = stage.clientHeight;
+      var s = Math.min(1, w / MIN_W, h / MIN_H);
+      return { w: Math.floor(w / s), h: Math.floor(h / s) };
+    })();
+    var scale = 1;
+    function fit() {
+      var stage = document.querySelector('.stage'), game = document.getElementById('game'), f = window.goatFit;
+      scale = Math.min(stage.clientWidth / f.w, stage.clientHeight / f.h);
+      var x = Math.floor((stage.clientWidth - f.w * scale) / 2), y = Math.floor((stage.clientHeight - f.h * scale) / 2);
+      game.style.width = f.w + 'px';
+      game.style.height = f.h + 'px';
+      game.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.addEventListener('fullscreenchange', fit);
+
+    // CheerpJ reads the mouse position as if the game weren't scaled, so a
+    // click would land in the wrong place. Mouse events over the game are
+    // caught first and sent on with the position the game expects.
+    ['pointerdown', 'pointerup', 'pointermove', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave',
+     'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave',
+     'click', 'dblclick', 'contextmenu', 'wheel'].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        var game = document.getElementById('game');
+        if (e.goatScaled || Math.abs(scale - 1) < 0.001 || !(e.target instanceof Node) || !game.contains(e.target)) return;
+        e.stopImmediatePropagation();
+        var r = game.getBoundingClientRect();
+        var init = {};
+        for (var k in e) if (typeof e[k] !== 'function') init[k] = e[k];
+        init.clientX = r.left + (e.clientX - r.left) / scale;
+        init.clientY = r.top + (e.clientY - r.top) / scale;
+        init.screenX = e.screenX + (init.clientX - e.clientX);
+        init.screenY = e.screenY + (init.clientY - e.clientY);
+        init.bubbles = e.bubbles; init.cancelable = e.cancelable; init.composed = e.composed;
+        var Kind = (window.WheelEvent && e instanceof WheelEvent) ? WheelEvent
+                 : (window.PointerEvent && e instanceof PointerEvent) ? PointerEvent : MouseEvent;
+        var copy = new Kind(type, init);
+        copy.goatScaled = true;
+        if (!e.target.dispatchEvent(copy)) e.preventDefault();
+      }, true);
     });
 
     // Sound. CheerpJ has no Java sound devices, so the game (WebAudio.java)
@@ -154,10 +206,11 @@
     // /app/ is the website's root folder, next to this page.
     await cheerpjInit({
       version: 17,
-      javaProperties: ["goatscape.web=true"],
+      // The size the game is laid out at, before the page scales it to fit.
+      javaProperties: ["goatscape.web=true", "goatscape.width=" + goatFit.w, "goatscape.height=" + goatFit.h],
       natives: { Java_WebAudio_playMusic, Java_WebAudio_stopMusic, Java_WebAudio_setMusicLevel, Java_WebAudio_playSound },
     });
-    cheerpjCreateDisplay(-1, -1, document.getElementById('game'));
+    cheerpjCreateDisplay(goatFit.w, goatFit.h, document.getElementById('game'));
     await cheerpjRunJar("/app/Goatscape.jar");
   </script>
 </body>
