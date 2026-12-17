@@ -279,6 +279,7 @@ keeps scores on that computer only.
 | `server/public/play/index.html` | Sends the old `/play/` address to the home page |
 | `server/public/audio/` | The browser version's music (AAC) and sound effects (WAV) |
 | `server/make-web-audio.sh`, `server/tools/ExportSfx.java` | Make `server/public/audio/` from the game's sounds |
+| `server/tools/MakePreview.java` | Draws `server/public/assets/preview.png`, the link-preview picture (also the dcism.org showcase thumbnail), with the game's own art. Run: `javac -d build/tools -sourcepath src server/tools/MakePreview.java && java -cp build/tools:src MakePreview server/public/assets/preview.png` |
 | `server/public/api/scores.php` | The API: reads the top scores and adds new ones, with checks and a rate limit |
 | `server/schema-postgres.sql`, `server/schema-mysql.sql` | Creates the `scores` table |
 | `server/goatscape.env.example` | Template for the database settings file |
