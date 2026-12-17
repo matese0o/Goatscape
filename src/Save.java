@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.List;
 import java.util.prefs.Preferences;
 
 /**
@@ -104,8 +106,61 @@ public final class Save {
         flush();
     }
 
-    /** Clears best scores, run count and unlocked skins; keeps volume settings. */
+    // ------------------------------------------------------- high-score table
+
+    /** How many entries this computer's high-score table keeps. */
+    public static final int TABLE_SIZE = 10;
+
+    /** This computer's high-score table, best first. */
+    public List<ScoreEntry> highScores() {
+        List<ScoreEntry> list = new ArrayList<>();
+        for (String s : prefs.get("highScores", "").split(";")) {
+            ScoreEntry e = s.isEmpty() ? null : ScoreEntry.decode(s);
+            if (e != null) list.add(e);
+        }
+        return list;
+    }
+
+    /** True if a run with this score gets a place in the table. */
+    public boolean qualifies(int score) {
+        if (score <= 0) return false;
+        List<ScoreEntry> list = highScores();
+        return list.size() < TABLE_SIZE || score > list.get(list.size() - 1).score;
+    }
+
+    /**
+     * Adds an entry, keeping the best {@link #TABLE_SIZE}.
+     * @return its place in the table (1 is the top), or 0 if it did not make it
+     */
+    public int addHighScore(ScoreEntry entry) {
+        List<ScoreEntry> list = highScores();
+        int place = 0;
+        while (place < list.size() && list.get(place).score >= entry.score) place++;
+        if (place >= TABLE_SIZE) return 0;
+        list.add(place, entry);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(TABLE_SIZE, list.size()); i++) {
+            if (i > 0) b.append(';');
+            b.append(list.get(i).encode());
+        }
+        prefs.put("highScores", b.toString());
+        flush();
+        return place + 1;
+    }
+
+    /** The initials entered last time, offered first next time. */
+    public String initials() {
+        return prefs.get("initials", "AAA");
+    }
+
+    public void setInitials(String initials) {
+        prefs.put("initials", ScoreEntry.cleanInitials(initials));
+        flush();
+    }
+
+    /** Clears best scores, run count, the high-score table and unlocked skins; keeps volume settings. */
     public void resetProgress() {
+        prefs.remove("highScores");
         prefs.remove("bestScore");
         prefs.remove("bestAltitude");
         prefs.remove("runs");

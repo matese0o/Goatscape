@@ -9,6 +9,15 @@ cliff and dodge everything the mountain throws down at you.
 
 Made by **Peakfall Arcade**.
 
+## Project timeline
+
+| Date | What |
+| --- | --- |
+| 5 Dec 2026 | **Code freeze.** The game code was finished in commit `74f32c1` and the system documentation in `1f3402a`. This is the version submitted for the OOP final project (due 7 Dec 2026). |
+| After 5 Dec 2026 | **Deployment and updates only:** promo posters and stickers, the website, and the online high-score board. These were not part of the graded submission. |
+
+To see the submitted version, run `git checkout 1f3402a`; `git checkout main` returns to the latest.
+
 ## Features
 
 - **Hazards:** pebbles, rocks, huge boulders that bounce off the cliff edges,
@@ -64,6 +73,10 @@ Made by **Peakfall Arcade**.
 - **Home screen preview:** behind the menu the game's own cliff scrolls slowly,
   and rocks drop down both sides of it behind flashing warning signs, just
   like in a run.
+- **Arcade high scores:** when a run makes the top 10, type three initials
+  at game over, arcade style. Scores go into this computer's table and, if
+  the online board is set up, the world table too (see
+  [Website and online high scores](#website-and-online-high-scores)). No accounts or logins.
 - **Saved progress:** best score, best altitude, run count, lifetime totals
   (edelweiss, dashes, roars survived), chosen skin and volume settings are
   kept between launches.
@@ -74,6 +87,7 @@ Made by **Peakfall Arcade**.
 - **Screens:**
   - Home, with stats and a skin picker
   - How to Play
+  - High Scores: the world top 10 and this computer's top 10
   - Settings, with music and sound volume and a progress reset
 - **Fits any window:** opens full-window, the cliff stretches to fit, and wider
   cliffs get proportionally more rocks.
@@ -165,6 +179,7 @@ Install the **Extension Pack for Java**, open the project folder, and run
 | B | Scream (home screen too) |
 | Esc or P | Pause or resume |
 | Enter | Play (home screen) or play again (game over) |
+| Letters, or Up / Down and Left / Right | Enter initials for a high score; Enter saves, Esc skips |
 | A / D or arrow keys (home screen) | Change goat skin |
 | Esc (Settings, How to Play) | Back to the home screen |
 | Green window button or Ctrl+Cmd+F (macOS) | Toggle full screen |
@@ -204,6 +219,115 @@ In VS Code, the tests also show up in the **Testing** panel.
 | `UnlockGoalTest` | Each kind of skin goal, progress, descriptions, accessories |
 | `FunFeaturesTest` | CLUTCH near misses, scream, no-hit streaks, quips, lifetime stats and skin unlocks |
 | `SaveTest` | Best scores, volume limits, progress reset and skin unlocks |
+| `HighScoreTest` | Initials entry, this computer's top 10, and the online board's JSON (no network needed) |
+
+## Website and online high scores
+
+The game's website and its world high-score table run on the DCISM server
+(`<subdomain>.dcism.org`). The game itself is a Java download, from GitHub
+Releases.
+
+```
+Goatscape (Java, on players' computers)
+   |  HTTPS: GET and POST /api/scores.php
+   v
+<subdomain>.dcism.org   server/public/: index.html + api/scores.php (PHP)
+   |
+   v
+DCISM database          PostgreSQL or MySQL/MariaDB: table "scores"
+```
+
+Until the website address is set, or when a computer is offline, the game
+keeps scores on that computer only.
+
+| File | What it is |
+| --- | --- |
+| `server/public/index.html` | The website: download button, world top 10, how to play |
+| `server/public/api/scores.php` | The API: reads the top scores and adds new ones, with checks and a rate limit |
+| `server/schema-postgres.sql`, `server/schema-mysql.sql` | Creates the `scores` table |
+| `server/goatscape.env.example` | Template for the database settings file |
+| `server/deploy.sh` | Pulls the repo on the server and copies the website into the subdomain folder |
+| `build-jar.sh` | Builds `dist/Goatscape.jar` |
+
+### 1. Database (DCISM Admin > Databases)
+
+1. Create a **PostgreSQL** database (or MySQL/MariaDB). Use **Generate** for
+   the password and keep it somewhere safe: it is shown only once.
+2. Open it in pgAdmin (or phpMyAdmin) from the database's window, and run
+   `server/schema-postgres.sql` (or `server/schema-mysql.sql`).
+
+### 2. Subdomain (DCISM Admin > Subdomains)
+
+Create a subdomain, for example `goatscape`, with the **PHP** hosting
+environment. Its folder on the server is `~/goatscape`.
+
+### 3. First deploy (DCISM Admin > SSH)
+
+Clone the repository **next to** the subdomain folder, not into it. That way
+only the website is served, never the source code or the `.git` folder.
+
+```sh
+gh auth login                          # once; see the DCISM "Using Git" guide
+git clone https://github.com/matese0o/Goatscape.git ~/goatscape-repo
+
+cp ~/goatscape-repo/server/goatscape.env.example ~/.goatscape.env
+nano ~/.goatscape.env                  # fill in DB_DRIVER, DB_NAME, DB_USER, DB_PASS, IP_SALT
+chmod 600 ~/.goatscape.env
+
+sh ~/goatscape-repo/server/deploy.sh goatscape
+```
+
+The database password lives only in `~/.goatscape.env`, outside the website
+folder and outside git. Then open:
+
+- `https://goatscape.dcism.org`: the website. The table says "NO SCORES YET".
+- `https://goatscape.dcism.org/api/scores.php`: should show `[]`.
+
+If the page says the scores are resting, open the API address: `not
+configured` means the `.env` file wasn't found, and `database unavailable`
+means a value in it is wrong. DCISM notes it can take up to 24 hours for a
+new project to appear on its project wall.
+
+### 4. Point the game at the website, and publish it
+
+1. Put the website address in `src/assets/leaderboard.properties`:
+
+   ```properties
+   url=https://goatscape.dcism.org
+   ```
+
+2. Build the jar (macOS or Linux):
+
+   ```sh
+   sh build-jar.sh
+   ```
+
+   On Windows, run the same steps by hand: `javac --release 17 -d build\jar src\*.java`,
+   `xcopy /e /i src\assets build\jar\assets`, then
+   `jar --create --file dist\Goatscape.jar --main-class App -C build\jar .`
+
+3. Publish it as a GitHub Release. The website's download button always
+   points to the newest release's `Goatscape.jar`:
+
+   ```sh
+   gh release create v1.1 dist/Goatscape.jar --title "Goatscape v1.1" --notes "Online high scores"
+   ```
+
+### Updating later
+
+- **Website or API:** push to GitHub, then on the server run
+  `sh ~/goatscape-repo/server/deploy.sh goatscape`. It copies new and changed
+  files; delete any removed file from `~/goatscape` by hand.
+- **Game:** build the jar again and create a new release (`v1.2`, ...).
+
+### Looking after the scores
+
+- To remove a fake or rude score, delete its row in pgAdmin or phpMyAdmin.
+- The API accepts only three capital letters, a known skin, and scores that
+  are possible for the altitude (at least 10 points per metre). Each computer
+  can post at most 20 scores every 10 minutes. IP addresses are stored only
+  as a salted hash.
+- No accounts or logins: a name is just three letters, arcade style.
 
 ## Design
 
@@ -245,6 +369,7 @@ UnlockGoal (interface)
 
 ScreenPanel (abstract, extends JPanel)
 ├── HelpPanel
+├── LeaderboardPanel
 └── SettingsPanel
 ```
 
@@ -262,7 +387,7 @@ ScreenPanel (abstract, extends JPanel)
 | Pattern | Where |
 | --- | --- |
 | Factory | `HazardSpawner.createRock()` returns a `Pebble`, `Rock` or `Boulder` for the altitude. `createPickup()` does the same for pickups. |
-| Singleton | `Save.get()` and `MusicManager.getInstance()` |
+| Singleton | `Save.get()`, `Leaderboard.get()` and `MusicManager.getInstance()` |
 | State | `GameState` lists the states and which changes between them are allowed. `GameSession` refuses any other change. |
 | Template method | `Pickup.onCollide()` plays the shared chime and sparkle, then calls each subclass's `apply()`. |
 | Strategy (dependency injection) | `GameSession` gets a `SoundPlayer` and a `Random` passed in: the real ones in the game, and a silent player and a seeded `Random` in tests. |
@@ -290,7 +415,12 @@ ScreenPanel (abstract, extends JPanel)
 | `src/UnlockGoal.java`, `src/FreeGoal.java`, `src/CountGoal.java`, `src/AltitudeGoal.java`, `src/RunsGoal.java`, `src/EdelweissGoal.java`, `src/DashGoal.java`, `src/RoarGoal.java` | Skin unlock goals |
 | `src/MountainArt.java` | Pixel-art renderer for scenery, altitude zones and the goat |
 | `src/MusicManager.java`, `src/Sfx.java` | Music, and sound effects generated in code |
-| `src/Save.java` | Saved scores, unlocks and settings (Java Preferences) |
+| `src/Save.java` | Saved scores, this computer's high-score table, unlocks and settings (Java Preferences) |
+| `src/ScoreEntry.java`, `src/InitialsEntry.java` | A high-score row, and the arcade initials entry |
+| `src/Leaderboard.java`, `src/LeaderboardPanel.java` | The online board client and the High Scores screen |
+| `src/assets/leaderboard.properties` | The website address for the online board (blank = offline) |
+| `server/` | The website, the high-score API and the database setup (see [Website and online high scores](#website-and-online-high-scores)) |
+| `build-jar.sh` | Builds the game as one jar file |
 | `src/Fonts.java` | Loads the Jersey 10 pixel font |
 | `src/assets/` | Icon, fonts and audio |
 | `test/` | JUnit tests |

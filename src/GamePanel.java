@@ -24,6 +24,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private boolean movingLeft, movingRight, movingUp, movingDown;
 
+    /** Arcade initials entry, shown at game over when the run makes the high-score table. */
+    private InitialsEntry initials;
+    /** Where the run landed on the tables, shown under the buttons. */
+    private volatile String boardStatus;
+
     private final PixelButton resumeBtn, playAgainBtn, menuBtn, startBtn;
 
     /** Starts straight into the countdown (used by PLAY AGAIN). */
@@ -107,8 +112,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         startBtn.setLocation((getWidth() - startBtn.getWidth()) / 2,
                 HudRenderer.briefingTop(getHeight()) + HudRenderer.BRIEF_H + 18);
         resumeBtn.setVisible(paused);
-        playAgainBtn.setVisible(over);
-        menuBtn.setVisible(paused || over);
+        boolean buttons = over && initials == null;
+        playAgainBtn.setVisible(buttons);
+        menuBtn.setVisible(paused || buttons);
         int x = (getWidth() - BUTTON_W) / 2;
         int y = getHeight() / 2 + 10;
         JButton first = over ? playAgainBtn : resumeBtn;
@@ -128,6 +134,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 SwingUtilities.invokeLater(this::requestFocusInWindow);
             }
             shownState = state;
+            if (state == GameState.GAME_OVER && Save.get().qualifies(session.score())) {
+                initials = new InitialsEntry(Save.get().initials());
+            }
             layoutButtons();
         }
         repaint();
@@ -163,6 +172,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         for (Warning w : session.getWarnings()) w.draw(g2d);
 
         hud.render(g2d, session, getWidth(), getHeight());
+        if (session.getState() == GameState.GAME_OVER) {
+            if (initials != null) hud.drawInitialsEntry(g2d, initials, session.tick(), getWidth(), getHeight());
+            else if (boardStatus != null) hud.drawBoardStatus(g2d, boardStatus, getWidth(), getHeight());
+        }
         g2d.dispose();
     }
 
@@ -177,6 +190,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 music.playSFX("click.wav");
                 session.startCountdown();
             }
+            return;
+        }
+        if (state == GameState.GAME_OVER && initials != null) {
+            enterInitials(k);
             return;
         }
         switch (k) {
@@ -201,6 +218,50 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             default -> { }
         }
         if (state != GameState.GAME_OVER) updateInput();
+    }
+
+    /** Keys while typing initials: letters type, arrows change and move, Enter saves, Esc skips. */
+    private void enterInitials(int k) {
+        if (k >= KeyEvent.VK_A && k <= KeyEvent.VK_Z) {
+            initials.type((char) k);
+        } else {
+            switch (k) {
+                case KeyEvent.VK_UP -> initials.up();
+                case KeyEvent.VK_DOWN -> initials.down();
+                case KeyEvent.VK_LEFT, KeyEvent.VK_BACK_SPACE -> initials.left();
+                case KeyEvent.VK_RIGHT -> initials.right();
+                case KeyEvent.VK_ENTER -> saveInitials();
+                case KeyEvent.VK_ESCAPE -> {
+                    initials = null;
+                    layoutButtons();
+                }
+                default -> { return; }
+            }
+        }
+        music.playSFX("click.wav");
+        repaint();
+    }
+
+    /** Puts the run on this computer's table, then sends it to the online board in the background. */
+    private void saveInitials() {
+        Save save = Save.get();
+        String name = initials.text();
+        initials = null;
+        save.setInitials(name);
+        ScoreEntry entry = new ScoreEntry(name, session.score(), session.altitude(), save.skin().name());
+        int place = save.addHighScore(entry);
+        String local = name + "  -  #" + place + " ON THIS COMPUTER";
+        Leaderboard board = Leaderboard.get();
+        if (board.isConfigured()) {
+            boardStatus = local + "  -  SENDING...";
+            board.submit(entry).thenAccept(ok -> SwingUtilities.invokeLater(() -> {
+                boardStatus = local + (ok ? "  -  SENT TO THE WORLD BOARD" : "  -  OFFLINE, KEPT HERE");
+                repaint();
+            }));
+        } else {
+            boardStatus = local;
+        }
+        layoutButtons();
     }
 
     @Override

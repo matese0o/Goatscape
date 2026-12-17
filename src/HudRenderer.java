@@ -286,6 +286,51 @@ public class HudRenderer {
         }
     }
 
+    /** The arcade initials card, where the PLAY AGAIN and MENU buttons go once it is done. */
+    public void drawInitialsEntry(Graphics2D g, InitialsEntry e, int tick, int width, int height) {
+        int w = 460, h = 196;
+        int x = (width - w) / 2, y = height / 2 + 4;
+        MountainArt.drawPanel(g, x, y, w, h);
+        Color gold = new Color(255, 214, 102);
+        centerText(g, "NEW HIGH SCORE!", 30f, width / 2, y + 38, gold);
+        centerText(g, "ENTER YOUR INITIALS", 22f, width / 2, y + 64, new Color(225, 235, 245));
+
+        String letters = e.text();
+        int gap = 84, lx = width / 2 - gap;
+        for (int i = 0; i < 3; i++) {
+            int cx = lx + i * gap;
+            boolean on = i == e.cursor();
+            centerText(g, String.valueOf(letters.charAt(i)), 72f, cx, y + 134, on ? Color.WHITE : new Color(170, 195, 220));
+            if (on) {
+                // Blinking underline and little up/down arrows on the letter being changed.
+                if ((tick / 20) % 2 == 0) {
+                    g.setColor(gold);
+                    g.fillRect(cx - 22, y + 142, 44, 6);
+                }
+                g.setColor(gold);
+                for (int r = 0; r < 4; r++) {
+                    g.fillRect(cx - 2 - r * 2, y + 76 + r * 2, 4 + r * 4, 2);
+                    g.fillRect(cx - 2 - r * 2, y + 160 - r * 2, 4 + r * 4, 2);
+                }
+            }
+        }
+        centerText(g, "TYPE OR ARROWS  -  ENTER SAVE  -  ESC SKIP", 20f, width / 2, y + 186, new Color(170, 195, 220));
+    }
+
+    /** One line under the buttons saying where the run landed. */
+    public void drawBoardStatus(Graphics2D g, String status, int width, int height) {
+        g.setFont(Fonts.get(24f));
+        int w = g.getFontMetrics().stringWidth(status) + 40;
+        int y = height / 2 + 10 + 2 * 64 + 14 + 16;
+        MountainArt.drawPanel(g, (width - w) / 2, y, w, 40);
+        centerText(g, status, 24f, width / 2, y + 28, new Color(255, 214, 102));
+    }
+
+    private static void centerText(Graphics2D g, String s, float size, int cx, int y, Color c) {
+        g.setFont(Fonts.get(size));
+        MountainArt.drawShadowText(g, s, cx - g.getFontMetrics().stringWidth(s) / 2, y, c);
+    }
+
     private void drawOverlay(Graphics2D g, int width, int height, String title, String quip, String line,
             String badge, String badge2) {
         g.setColor(new Color(10, 22, 38, 160));

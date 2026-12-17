@@ -14,7 +14,7 @@ public class MenuPanel extends JPanel {
 
     private final GameFrame frame;
     private final MusicManager music;
-    private final PixelButton playBtn, helpBtn, settingsBtn, exitBtn, prevSkin, nextSkin;
+    private final PixelButton playBtn, helpBtn, settingsBtn, scoresBtn, exitBtn, prevSkin, nextSkin;
     private final Timer anim;
     private final Random rand = new Random();
     private final float[][] flakes = new float[70][3]; // x, y, speed (0-1 of panel)
@@ -34,6 +34,7 @@ public class MenuPanel extends JPanel {
         playBtn = add(new PixelButton("PLAY", PixelButton.Style.GREEN, PixelButton.Icon.PLAY, 48f), COL_W, 76);
         helpBtn = add(new PixelButton("HOW TO PLAY", PixelButton.Style.BLUE, PixelButton.Icon.HELP, 28f), 220, 58);
         settingsBtn = add(new PixelButton("SETTINGS", PixelButton.Style.BLUE, PixelButton.Icon.GEAR, 28f), 220, 58);
+        scoresBtn = add(new PixelButton("HIGH SCORES", PixelButton.Style.BLUE, PixelButton.Icon.TROPHY, 28f), 220, 54);
         exitBtn = add(new PixelButton("EXIT", PixelButton.Style.RED, PixelButton.Icon.EXIT, 28f), 220, 54);
         prevSkin = add(new PixelButton("", PixelButton.Style.STONE, PixelButton.Icon.LEFT, 27f), 52, 52);
         nextSkin = add(new PixelButton("", PixelButton.Style.STONE, PixelButton.Icon.RIGHT, 27f), 52, 52);
@@ -41,6 +42,7 @@ public class MenuPanel extends JPanel {
         playBtn.addActionListener(e -> startGame());
         helpBtn.addActionListener(e -> go(new HelpPanel(frame, music)));
         settingsBtn.addActionListener(e -> go(new SettingsPanel(frame, music)));
+        scoresBtn.addActionListener(e -> go(new LeaderboardPanel(frame, music)));
         exitBtn.addActionListener(e -> {
             music.playSFX("click.wav");
             System.exit(0);
@@ -115,7 +117,8 @@ public class MenuPanel extends JPanel {
         playBtn.setLocation(cx - COL_W / 2, t + 446);
         helpBtn.setLocation(cx - COL_W / 2, t + 532);
         settingsBtn.setLocation(cx + COL_W / 2 - 220, t + 532);
-        exitBtn.setLocation(cx - 110, t + 600);
+        scoresBtn.setLocation(cx - COL_W / 2, t + 600);
+        exitBtn.setLocation(cx + COL_W / 2 - 220, t + 600);
         prevSkin.setLocation(cx - 168 - 52, t + 316);
         nextSkin.setLocation(cx + 168, t + 316);
     }

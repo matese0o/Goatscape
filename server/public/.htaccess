@@ -1,0 +1,5 @@
+# Never serve hidden files such as .env (Apache; other servers ignore this file).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+Options -Indexes
