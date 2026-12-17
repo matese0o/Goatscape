@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goatscape: a pixel-art mountain goat arcade game</title>
-<meta name="description" content="Goatscape is a free pixel-art arcade game made in Java. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
+<meta name="description" content="Goatscape is a free pixel-art arcade game you play in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
 <link rel="icon" type="image/png" href="assets/icon.png">
 <style>
   @font-face {
@@ -108,8 +108,6 @@
   .features li { background: rgba(255, 255, 255, .06); border: 2px solid rgba(170, 195, 220, .3); padding: 14px 16px; }
   .features b { display: block; font: 28px/1.1 "Jersey 10", sans-serif; color: var(--gold); font-weight: 400; margin-bottom: 4px; }
 
-  ol.install { margin: 0; padding-left: 22px; }
-  .install li { margin: 6px 0; }
   code { background: #24344f; padding: 1px 6px; font-size: .92em; }
 
   footer { padding: 30px 0 46px; text-align: center; color: #17325a; font-size: 15px; }
@@ -132,13 +130,11 @@
   <img class="logo" src="assets/icon.png" alt="" width="112" height="112">
   <h1>GOATSCAPE</h1>
   <p class="tag">Climb. Dash. Don't look down.</p>
-  <a class="btn" href="https://github.com/matese0o/Goatscape/releases/latest/download/Goatscape.jar">
-    <svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v4h1V3h1v1H5v1H4v1H3V5H2V4H1V3h1v1h1z"/><path fill="currentColor" d="M0 6h7v1H0z"/></svg>
-    DOWNLOAD FREE
+  <a class="btn" href="play/">
+    <svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg>
+    PLAY NOW
   </a>
-  <p class="note">For Windows, macOS and Linux. Needs Java 17 or newer
-    (<a href="https://adoptium.net" rel="noopener">get Java free</a>).
-    <a href="#install">How to open it</a></p>
+  <p class="note">Free, right here in your browser. No download, no account. Best on a computer with a keyboard.</p>
 </header>
 
 <main class="wrap">
@@ -185,22 +181,10 @@
     </ul>
   </section>
 
-  <section class="panel" id="install">
-    <h2>HOW TO OPEN IT</h2>
-    <ol class="install">
-      <li>Install Java 17 or newer if you don't have it (<a href="https://adoptium.net" rel="noopener">Eclipse Temurin</a> is free).</li>
-      <li>Download <code>Goatscape.jar</code> with the button above.</li>
-      <li>Double-click it. If that doesn't work, open a terminal in the download folder and run <code>java -jar Goatscape.jar</code>.</li>
-      <li>On macOS, if it says the file can't be opened, right-click it, choose <b>Open</b>, then <b>Open</b> again.</li>
-    </ol>
-  </section>
-
 </main>
 
 <footer class="wrap">
   <div class="pixel">by Peakfall Arcade</div>
-  <div>A Java Swing game made for an object-oriented programming final project.
-    <a href="https://github.com/matese0o/Goatscape" rel="noopener">Source code on GitHub</a></div>
 </footer>
 
 <script>

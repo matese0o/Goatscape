@@ -17,6 +17,9 @@ public class GameFrame extends JFrame {
         setAppIcon();
 
         // Resizable, with the green button / Ctrl+Cmd+F entering macOS full screen.
+        // In the browser the page is the window, so no title bar.
+        if (App.isWeb()) setUndecorated(true);
+
         setResizable(true);
         getRootPane().putClientProperty("apple.awt.fullscreenable", true);
         setMinimumSize(new Dimension(START_SIZE, 760));

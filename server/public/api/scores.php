@@ -37,7 +37,7 @@ function load_env(): ?array
 {
     $candidates = [
         dirname(__DIR__, 2) . '/.goatscape.env',   // ~/.goatscape.env, next to the subdomain folder
-        dirname(__DIR__) . '/.env',                // ~/<subdomain>/.env (blocked by .htaccess)
+        dirname(__DIR__) . '/.env',                // ~/<subdomain>.dcism.org/.env (blocked by .htaccess)
     ];
     foreach ($candidates as $file) {
         if (is_file($file) && is_readable($file)) {
@@ -88,6 +88,7 @@ try {
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 } catch (PDOException $e) {
+    error_log('Goatscape scores API: cannot connect: ' . $e->getMessage());
     reply(503, ['error' => 'database unavailable']);
 }
 

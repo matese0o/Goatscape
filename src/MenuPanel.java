@@ -117,8 +117,14 @@ public class MenuPanel extends JPanel {
         playBtn.setLocation(cx - COL_W / 2, t + 446);
         helpBtn.setLocation(cx - COL_W / 2, t + 532);
         settingsBtn.setLocation(cx + COL_W / 2 - 220, t + 532);
-        scoresBtn.setLocation(cx - COL_W / 2, t + 600);
-        exitBtn.setLocation(cx + COL_W / 2 - 220, t + 600);
+        if (App.isWeb()) {
+            // In the browser there is no window to close: no EXIT, scores in the middle.
+            exitBtn.setVisible(false);
+            scoresBtn.setLocation(cx - 110, t + 600);
+        } else {
+            scoresBtn.setLocation(cx - COL_W / 2, t + 600);
+            exitBtn.setLocation(cx + COL_W / 2 - 220, t + 600);
+        }
         prevSkin.setLocation(cx - 168 - 52, t + 316);
         nextSkin.setLocation(cx + 168, t + 316);
     }

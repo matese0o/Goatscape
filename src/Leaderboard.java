@@ -1,21 +1,24 @@
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The online high-score board: the Goatscape website's {@code api/scores.php},
  * which keeps the scores in a MySQL/MariaDB database (see {@code server/}).
- * It is reached with Java's built-in HTTP client.
+ * It is reached with {@link HttpURLConnection}, which also works when the game
+ * runs in a web browser (CheerpJ sends it through the browser's own fetch).
  *
  * The website address comes from {@code assets/leaderboard.properties}.
  * When it is blank, or the computer is offline, the game keeps working and
@@ -25,13 +28,18 @@ import java.util.regex.Pattern;
  * Singleton: the whole game shares one instance, from {@link #get()}.
  */
 public final class Leaderboard {
-    private static final Duration TIMEOUT = Duration.ofSeconds(6);
+    private static final int TIMEOUT_MS = 6000;
+    /** One background thread for all network calls; it never keeps the game from closing. */
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "leaderboard");
+        t.setDaemon(true);
+        return t;
+    });
     private static Leaderboard instance;
 
     private static final String API = "/api/scores.php";
 
     private final String url;   // the website, e.g. https://goatscape.dcism.org
-    private HttpClient http;
 
     Leaderboard(String url) {
         this.url = url == null ? "" : url.trim().replaceAll("/+$", "");
@@ -59,34 +67,56 @@ public final class Leaderboard {
     /** Sends one score. Completes with true if the board accepted it, false otherwise. */
     public CompletableFuture<Boolean> submit(ScoreEntry e) {
         if (!isConfigured()) return CompletableFuture.completedFuture(false);
-        HttpRequest req = request(API)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(toJson(e)))
-                .build();
-        return client().sendAsync(req, HttpResponse.BodyHandlers.discarding())
-                .thenApply(r -> r.statusCode() / 100 == 2)
-                .exceptionally(ex -> false);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                HttpURLConnection c = open(API);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream out = c.getOutputStream()) {
+                    out.write(toJson(e).getBytes(StandardCharsets.UTF_8));
+                }
+                int status = c.getResponseCode();
+                c.disconnect();
+                return status / 100 == 2;
+            } catch (Exception ex) {
+                return false;
+            }
+        }, NET);
     }
 
     /** The best {@code n} scores in the world, best first. Completes with null if the board can't be reached. */
     public CompletableFuture<List<ScoreEntry>> top(int n) {
         if (!isConfigured()) return CompletableFuture.completedFuture(null);
-        HttpRequest req = request(API + "?limit=" + n).GET().build();
-        return client().sendAsync(req, HttpResponse.BodyHandlers.ofString())
-                .thenApply(r -> r.statusCode() / 100 == 2 ? parse(r.body()) : null)
-                .exceptionally(ex -> null);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                HttpURLConnection c = open(API + "?limit=" + n);
+                if (c.getResponseCode() / 100 != 2) return null;
+                try (InputStream in = c.getInputStream()) {
+                    return parse(readAll(in));
+                } finally {
+                    c.disconnect();
+                }
+            } catch (Exception ex) {
+                return null;
+            }
+        }, NET);
     }
 
-    private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(URI.create(url + path))
-                .timeout(TIMEOUT)
-                .header("Accept", "application/json")
-                .header("User-Agent", "Goatscape");
+    private HttpURLConnection open(String path) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) URI.create(url + path).toURL().openConnection();
+        c.setConnectTimeout(TIMEOUT_MS);
+        c.setReadTimeout(TIMEOUT_MS);
+        c.setUseCaches(false);
+        c.setRequestProperty("Accept", "application/json");
+        return c;
     }
 
-    private synchronized HttpClient client() {
-        if (http == null) http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
-        return http;
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[4096];
+        for (int k; (k = in.read(chunk)) > 0; ) buf.write(chunk, 0, k);
+        return buf.toString(StandardCharsets.UTF_8.name());
     }
 
     // ------------------------------------------------------------------ JSON

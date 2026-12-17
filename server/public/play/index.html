@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Goatscape in your browser</title>
+<meta name="description" content="Play Goatscape, a pixel-art mountain goat arcade game, right in your browser. No download needed.">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<style>
+  @font-face {
+    font-family: "Jersey 10";
+    src: url("../assets/Jersey10-Regular.ttf") format("truetype");
+    font-display: swap;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b111c; color: #e1ebf5; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
+
+  .bar {
+    flex: none;
+    display: flex; align-items: center; gap: 18px;
+    height: 48px; padding: 0 16px;
+    background: #17233a; border-bottom: 3px solid #dfe7f0;
+  }
+  .bar a { color: #e1ebf5; }
+  .home { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 30px/1 "Jersey 10", sans-serif; color: #fff !important; }
+  .home img { width: 30px; height: 30px; image-rendering: pixelated; }
+  .hint { flex: 1; color: #aac3dc; }
+  .hint kbd { font: 13px/1 system-ui, sans-serif; padding: 2px 6px; border: 1px solid #aac3dc; border-bottom-width: 2px; color: #fff; }
+  .btn {
+    font: 22px/1 "Jersey 10", sans-serif; color: #fff; cursor: pointer;
+    background: #4a8fd6; border: 3px solid #0b111c; padding: 6px 14px;
+    box-shadow: inset 0 3px 0 #86bdf2, inset 0 -4px 0 #2f68a8;
+  }
+  .credit { font-size: 13px; color: #aac3dc; white-space: nowrap; }
+
+  .stage { flex: 1; overflow: auto; }
+  /* The game needs at least 700 x 760; smaller windows scroll. */
+  #game { width: 100%; height: 100%; min-width: 700px; min-height: 760px; }
+
+  .touch {
+    display: none; margin: 10px 16px 0; padding: 10px 14px;
+    background: #3a2a14; border: 2px solid #ffd666; color: #ffe9b0;
+  }
+  @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+  @media (max-width: 760px) { .hint, .credit { display: none; } }
+</style>
+<script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+</head>
+<body>
+  <div class="bar">
+    <a class="home" href="../"><img src="../assets/icon.png" alt="">GOATSCAPE</a>
+    <span class="hint">Click the game first, then play with
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> and <kbd>SPACE</kbd>. The first load takes a moment.</span>
+    <button class="btn" id="full" type="button">FULL SCREEN</button>
+    <a class="credit" href="https://cheerpj.com" rel="noopener">Built with CheerpJ</a>
+  </div>
+  <p class="touch">Goatscape needs a keyboard. Open this page on a computer to play.</p>
+  <div class="stage"><div id="game"></div></div>
+
+  <script>
+    // Keep the arrow keys and Space for the goat, instead of scrolling the page.
+    window.addEventListener('keydown', function (e) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+    });
+    document.getElementById('full').addEventListener('click', function () {
+      var el = document.getElementById('game');
+      if (el.requestFullscreen) el.requestFullscreen();
+    });
+
+    // Sound. CheerpJ has no Java sound devices, so the game (WebAudio.java)
+    // asks this page to play its music and effects with the browser's audio.
+    // Browsers only allow sound after the first click or key press.
+    window.goatAudio = (function () {
+      var MUSIC_BASE = Math.pow(10, -8 / 20);   // the game plays music 8 dB quieter
+      var EFFECTS = ['click.wav', 'rumble', 'avalanche', 'roar', 'hoof', 'bleat', 'pickup',
+                     'unlock', 'hit', 'shield', 'dash', 'beep', 'go', 'bounce'];
+      var ctx = null, buffers = {}, music = null, wanted = null, unlocked = false;
+
+      function context() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        return ctx;
+      }
+      function musicVolume(level) { return level <= 0 ? 0 : Math.min(1, MUSIC_BASE * level / 10); }
+      function effectUrl(name) { return '../audio/sfx/' + (/\.wav$/.test(name) ? name : name + '.wav'); }
+      function load(name) {
+        if (!buffers[name]) {
+          buffers[name] = fetch(effectUrl(name))
+            .then(function (r) { return r.arrayBuffer(); })
+            .then(function (b) { return context().decodeAudioData(b); });
+          buffers[name].catch(function () { delete buffers[name]; });
+        }
+        return buffers[name];
+      }
+      function startMusic() {
+        if (!wanted || !unlocked) return;
+        if (!music || music.goatName !== wanted.name) {
+          if (music) music.pause();
+          music = new Audio('../audio/' + wanted.name.replace(/\.wav$/, '') + '.m4a');
+          music.goatName = wanted.name;
+          music.loop = wanted.loop;
+        }
+        music.volume = musicVolume(wanted.level);
+        music.play().catch(function () {});
+      }
+      function unlock() {
+        if (unlocked) return;
+        unlocked = true;
+        context().resume();
+        EFFECTS.forEach(load);
+        startMusic();
+      }
+      window.addEventListener('pointerdown', unlock, true);
+      window.addEventListener('keydown', unlock, true);
+
+      return {
+        playMusic: function (name, loop, level) {
+          if (music) { music.pause(); music = null; }
+          wanted = { name: String(name), loop: !!loop, level: Number(level) };
+          startMusic();
+        },
+        stopMusic: function () {
+          wanted = null;
+          if (music) { music.pause(); music = null; }
+        },
+        setMusicLevel: function (level) {
+          if (wanted) wanted.level = Number(level);
+          if (music) music.volume = musicVolume(Number(level));
+        },
+        playSound: function (name, level) {
+          if (!unlocked || level <= 0) return;
+          var c = context();
+          load(String(name)).then(function (buffer) {
+            var src = c.createBufferSource(), gain = c.createGain();
+            src.buffer = buffer;
+            gain.gain.value = Math.min(1, Number(level) / 10);
+            src.connect(gain);
+            gain.connect(c.destination);
+            src.start();
+          }).catch(function () {});
+        }
+      };
+    })();
+
+    // The Java side: WebAudio's native methods. Each returns straight away,
+    // so the game never waits for a sound to load.
+    async function Java_WebAudio_playMusic(lib, name, loop, level) { goatAudio.playMusic(name, loop, level); }
+    async function Java_WebAudio_stopMusic(lib) { goatAudio.stopMusic(); }
+    async function Java_WebAudio_setMusicLevel(lib, level) { goatAudio.setMusicLevel(level); }
+    async function Java_WebAudio_playSound(lib, name, level) { goatAudio.playSound(name, level); }
+  </script>
+  <script type="module">
+    // CheerpJ runs Goatscape.jar on Java 17, inside this page.
+    // /app/ is the website's root folder, where deploy.sh puts Goatscape.jar.
+    await cheerpjInit({
+      version: 17,
+      javaProperties: ["goatscape.web=true"],
+      natives: { Java_WebAudio_playMusic, Java_WebAudio_stopMusic, Java_WebAudio_setMusicLevel, Java_WebAudio_playSound },
+    });
+    cheerpjCreateDisplay(-1, -1, document.getElementById('game'));
+    await cheerpjRunJar("/app/Goatscape.jar");
+  </script>
+</body>
+</html>

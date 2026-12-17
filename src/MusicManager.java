@@ -20,29 +20,56 @@ public final class MusicManager implements SoundPlayer {
 
     private Clip clip;
     private String current;
+    /** Bumped by every play or stop, so a track that finishes loading late is dropped. */
+    private int generation;
 
-    /** Starts a track, unless that same track is already playing. */
-    public void playMusic(String fileName, boolean loop) {
-        if (fileName.equals(current) && clip != null && clip.isRunning()) return;
+    /**
+     * Starts a track, unless that same track is already playing. The track
+     * loads in the background, so the screen never waits for it: in the
+     * browser version a music file has to download first.
+     */
+    public synchronized void playMusic(String fileName, boolean loop) {
+        if (fileName.equals(current)) return;
         stopMusic();
+        current = fileName;
+        if (App.isWeb()) {
+            WebAudio.playMusic(fileName, loop, Save.get().musicLevel());
+            return;
+        }
+        int ticket = generation;
+        Thread loader = new Thread(() -> load(fileName, loop, ticket), "music-loader");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    private void load(String fileName, boolean loop, int ticket) {
         try {
             URL url = getClass().getResource("/assets/audio/" + fileName);
             if (url == null) {
                 System.out.println("Music file not found: " + fileName);
                 return;
             }
-            clip = AudioSystem.getClip();
-            clip.open(AudioSystem.getAudioInputStream(url));
-            current = fileName;
-            applyMusicVolume();
-            if (loop) clip.loop(Clip.LOOP_CONTINUOUSLY);
-            else clip.start();
+            AudioInputStream in = AudioSystem.getAudioInputStream(url);
+            Clip loaded = clipFor(in.getFormat());
+            loaded.open(in);
+            synchronized (this) {
+                if (ticket != generation) {      // another track was asked for meanwhile
+                    loaded.close();
+                    return;
+                }
+                clip = loaded;
+                applyMusicVolume();
+                if (loop) clip.loop(Clip.LOOP_CONTINUOUSLY);
+                else clip.start();
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public void stopMusic() {
+    public synchronized void stopMusic() {
+        generation++;
+        if (App.isWeb() && current != null) WebAudio.stopMusic();
         if (clip != null) {
             clip.stop();
             clip.close();
@@ -52,7 +79,11 @@ public final class MusicManager implements SoundPlayer {
     }
 
     /** Re-reads the music volume setting and applies it to the playing track. */
-    public void applyMusicVolume() {
+    public synchronized void applyMusicVolume() {
+        if (App.isWeb()) {
+            WebAudio.setMusicLevel(Save.get().musicLevel());
+            return;
+        }
         setGain(clip, MUSIC_BASE_DB, Save.get().musicLevel());
     }
 
@@ -61,19 +92,25 @@ public final class MusicManager implements SoundPlayer {
     public void playSFX(String name) {
         int level = Save.get().sfxLevel();
         if (level <= 0) return;
+        if (App.isWeb()) {
+            WebAudio.playSound(name, level);
+            return;
+        }
         try {
-            Clip sfx = AudioSystem.getClip();
+            Clip sfx;
             byte[] pcm = Sfx.get(name);
             if (pcm != null) {
+                sfx = clipFor(Sfx.FORMAT);
                 sfx.open(Sfx.FORMAT, pcm, 0, pcm.length);
             } else {
                 URL url = getClass().getResource("/assets/audio/" + name);
                 if (url == null) {
                     System.out.println("SFX not found: " + name);
-                    sfx.close();
                     return;
                 }
-                sfx.open(AudioSystem.getAudioInputStream(url));
+                AudioInputStream in = AudioSystem.getAudioInputStream(url);
+                sfx = clipFor(in.getFormat());
+                sfx.open(in);
             }
             setGain(sfx, 0f, level);
             sfx.addLineListener(e -> {
@@ -83,6 +120,15 @@ public final class MusicManager implements SoundPlayer {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * A clip for sound in this format. Asking with the format, rather than for
+     * any clip, also works in the browser version (CheerpJ), which has no
+     * default clip format.
+     */
+    private static Clip clipFor(AudioFormat format) throws LineUnavailableException {
+        return (Clip) AudioSystem.getLine(new DataLine.Info(Clip.class, format));
     }
 
     /** Sets a line's gain from a 0-10 volume level. */
