@@ -38,6 +38,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     /** Arcade initials entry, shown at game over when the run makes the high-score table. */
     private InitialsEntry initials;
+    /**
+     * Keys held down when the game ended (say, an arrow or D for moving). They
+     * keep repeating, so they are ignored by the initials entry until they are
+     * let go; otherwise they would move the cursor or type letters by themselves.
+     */
+    private final java.util.Set<Integer> heldKeys = new java.util.HashSet<>();
+    private final java.util.Set<Integer> blockedKeys = new java.util.HashSet<>();
+    private long initialsOpenedAt;
+    private static final long INITIALS_GUARD_NS = 400_000_000L;
     /** Where the run landed on the tables, shown under the buttons. */
     private volatile String boardStatus;
 
@@ -147,7 +156,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             }
             shownState = state;
             if (state == GameState.GAME_OVER && Save.get().qualifies(session.score())) {
-                initials = new InitialsEntry(Save.get().initials());
+                initials = new InitialsEntry(Save.get().initials()); // cursor on the first letter
+                initialsOpenedAt = System.nanoTime();
+                blockedKeys.clear();
+                blockedKeys.addAll(heldKeys);
             }
             layoutButtons();
         }
@@ -245,6 +257,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     public void keyPressed(KeyEvent e) {
         GameState state = session.getState();
         int k = e.getKeyCode();
+        heldKeys.add(k);
         if (state == GameState.BRIEFING) {
             if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) {
                 music.playSFX("click.wav");
@@ -253,6 +266,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
             return;
         }
         if (state == GameState.GAME_OVER && initials != null) {
+            // Ignore keys still held from the run, and anything in the first moment.
+            if (blockedKeys.contains(k) || System.nanoTime() - initialsOpenedAt < INITIALS_GUARD_NS) return;
             enterInitials(k);
             return;
         }
@@ -328,6 +343,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     @Override
     public void keyReleased(KeyEvent e) {
+        heldKeys.remove(e.getKeyCode());
+        blockedKeys.remove(e.getKeyCode());
         switch (e.getKeyCode()) {
             case KeyEvent.VK_LEFT, KeyEvent.VK_A -> movingLeft = false;
             case KeyEvent.VK_RIGHT, KeyEvent.VK_D -> movingRight = false;
