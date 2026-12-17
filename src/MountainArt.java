@@ -55,6 +55,12 @@ public final class MountainArt {
     private static int canvasW;
     private static int canvasH;
 
+    // Cliff rows already drawn, by height on the mountain (wy). A row depends only
+    // on wy, the width and the zone, so each is drawn once and then copied.
+    private static int[] cliffRows;
+    private static int[] cliffRowWy;
+    private static int cliffRowsW = -1, cliffRowsBiome = -1;
+
     private MountainArt() {}
 
     // ------------------------------------------------------------------ layout
@@ -123,6 +129,14 @@ public final class MountainArt {
     }
 
     public static void drawBackground(Graphics2D g, int width, int height, int scrollOffset) {
+        drawBackground(g, width, height, scrollOffset, new int[0]);
+    }
+
+    /**
+     * Draws the background with colour washes (ARGB) blended in. The browser
+     * version uses this instead of see-through layers over the whole screen.
+     */
+    public static void drawBackground(Graphics2D g, int width, int height, int scrollOffset, int[] tints) {
         int w = lowW(width);
         int h = (height + P - 1) / P;
         if (w <= 0 || h <= 0) return;
@@ -138,10 +152,25 @@ public final class MountainArt {
         System.arraycopy(backdrop, 0, pixels, 0, pixels.length);
         drawClouds(w, h, scrollOffset);
         drawCliffFace(w, h, scrollOffset / P);
+        for (int tint : tints) blend(pixels, tint);
 
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g.drawImage(canvas, 0, 0, w * P, h * P, null);
+    }
+
+    /** Lays a see-through colour (ARGB) over every pixel, like a translucent fillRect. */
+    private static void blend(int[] px, int argb) {
+        int a = argb >>> 24;
+        if (a == 0) return;
+        int na = 255 - a;
+        int r = ((argb >> 16) & 0xff) * a, gr = ((argb >> 8) & 0xff) * a, b = (argb & 0xff) * a;
+        for (int i = 0; i < px.length; i++) {
+            int p = px[i];
+            px[i] = (((((p >> 16) & 0xff) * na + r) / 255) << 16)
+                    | (((((p >> 8) & 0xff) * na + gr) / 255) << 8)
+                    | (((p & 0xff) * na + b) / 255);
+        }
     }
 
     /** Static distant scenery: sky, two snowy ranges, valley haze and pines. */
@@ -306,20 +335,36 @@ public final class MountainArt {
 
     /** The scrolling boulder cliff the goat climbs. */
     private static void drawCliffFace(int w, int h, int scroll) {
+        int slots = h + 16;
+        if (cliffRows == null || cliffRowsW != w || cliffRowsBiome != biome || cliffRowWy.length < slots) {
+            cliffRows = new int[slots * w];
+            cliffRowWy = new int[slots];
+            java.util.Arrays.fill(cliffRowWy, Integer.MIN_VALUE);
+            cliffRowsW = w;
+            cliffRowsBiome = biome;
+        }
+        int rows = cliffRowWy.length;
         for (int y = 0; y < h; y++) {
             int wy = y - scroll;
             int left = cliffLeft(w) - wobble(wy, 11);
             int right = cliffRight(w) + wobble(wy, 23);
             int from = Math.max(0, left);
             int to = Math.min(w, right);
-            for (int x = from; x < to; x++) {
-                int c;
-                if (x == left || x == right - 1) c = CLIFF_OUTLINE;
-                else if (x < left + 3) c = RIM_LIT;
-                else if (x >= right - 3) c = RIM_SHADE;
-                else c = rockTexture(x, wy);
-                pixels[y * w + x] = tint(c);
+            if (from >= to) continue;
+            int slot = Math.floorMod(wy, rows);
+            if (cliffRowWy[slot] != wy) {
+                int base = slot * w;
+                for (int x = from; x < to; x++) {
+                    int c;
+                    if (x == left || x == right - 1) c = CLIFF_OUTLINE;
+                    else if (x < left + 3) c = RIM_LIT;
+                    else if (x >= right - 3) c = RIM_SHADE;
+                    else c = rockTexture(x, wy);
+                    cliffRows[base + x] = tint(c);
+                }
+                cliffRowWy[slot] = wy;
             }
+            System.arraycopy(cliffRows, slot * w + from, pixels, y * w + from, to - from);
         }
     }
 

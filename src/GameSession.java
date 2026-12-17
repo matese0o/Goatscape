@@ -587,6 +587,11 @@ public class GameSession {
         return bannerTime;
     }
 
+    /** Dust, sparks and other particles still on screen. */
+    public int getParticleCount() {
+        return particles.size();
+    }
+
     public int getShake() {
         return shake;
     }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goatscape: a pixel-art mountain goat arcade game</title>
-<meta name="description" content="Goatscape is a free pixel-art arcade game you play in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
+<meta name="description" content="Goatscape is a free pixel-art arcade game you play right in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
 <link rel="icon" type="image/png" href="assets/icon.png">
 <style>
   @font-face {
@@ -12,213 +12,153 @@
     src: url("assets/Jersey10-Regular.ttf") format("truetype");
     font-display: swap;
   }
-  :root {
-    --navy: #17233a;
-    --navy-2: #0b111c;
-    --panel-edge: #dfe7f0;
-    --gold: #ffd666;
-    --soft: #e1ebf5;
-    --muted: #aac3dc;
-    --green: #6cc24a;
-    --green-dark: #2b6420;
-    --sky-top: #3d7fd0;
-    --sky-bottom: #a9d8ff;
-  }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    color: var(--soft);
-    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: linear-gradient(180deg, var(--sky-top) 0%, #6aa9e6 40%, var(--sky-bottom) 100%) fixed;
+  html, body { margin: 0; height: 100%; background: #0b111c; color: #e1ebf5; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
+
+  .bar {
+    flex: none;
+    display: flex; align-items: center; gap: 18px;
+    height: 48px; padding: 0 16px;
+    background: #17233a; border-bottom: 3px solid #dfe7f0;
   }
-  h1, h2, h3, .pixel { font-family: "Jersey 10", system-ui, sans-serif; font-weight: 400; letter-spacing: .02em; }
-  a { color: var(--gold); }
-  img { image-rendering: pixelated; }
-
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-
-  /* The game's own panel: navy fill, light edge, dark outer line. */
-  .panel {
-    background: var(--navy);
-    border: 4px solid var(--panel-edge);
-    box-shadow: 0 0 0 4px var(--navy-2), 0 10px 0 4px rgba(11, 17, 28, .35);
-    padding: 28px;
-  }
-
-  header { padding: 48px 0 28px; text-align: center; }
-  header img.logo { width: 112px; height: 112px; }
-  header h1 {
-    margin: 8px 0 0;
-    font-size: clamp(64px, 12vw, 120px);
-    line-height: .9;
-    color: #fff;
-    text-shadow: 5px 5px 0 #3a5378;
-  }
-  header .tag { margin: 6px 0 24px; font-size: 30px; color: var(--soft); font-family: "Jersey 10", sans-serif; text-shadow: 2px 2px 0 #24406a; }
-
+  .bar a { color: #e1ebf5; }
+  .home { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 30px/1 "Jersey 10", sans-serif; color: #fff !important; }
+  .home img { width: 30px; height: 30px; image-rendering: pixelated; }
+  .hint { flex: 1; color: #aac3dc; }
+  .hint kbd { font: 13px/1 system-ui, sans-serif; padding: 2px 6px; border: 1px solid #aac3dc; border-bottom-width: 2px; color: #fff; }
   .btn {
-    display: inline-flex; align-items: center; gap: 12px;
-    padding: 14px 30px;
-    font: 34px/1 "Jersey 10", sans-serif;
-    color: #fff; text-decoration: none;
-    background: var(--green);
-    border: 4px solid var(--navy-2);
-    box-shadow: inset 0 4px 0 #a4e87a, inset 0 -6px 0 #449a30, 0 6px 0 var(--green-dark);
-    transition: transform .08s;
+    font: 22px/1 "Jersey 10", sans-serif; color: #fff; cursor: pointer;
+    background: #4a8fd6; border: 3px solid #0b111c; padding: 6px 14px;
+    box-shadow: inset 0 3px 0 #86bdf2, inset 0 -4px 0 #2f68a8;
   }
-  .btn:hover { transform: translateY(-2px); }
-  .btn:active { transform: translateY(3px); box-shadow: inset 0 4px 0 #a4e87a, inset 0 -6px 0 #449a30, 0 2px 0 var(--green-dark); }
-  .btn.blue { background: #4a8fd6; box-shadow: inset 0 4px 0 #86bdf2, inset 0 -6px 0 #2f68a8, 0 6px 0 #1f4a7c; font-size: 28px; padding: 12px 24px; }
-  .btn svg { width: 26px; height: 26px; }
-  .note { margin-top: 14px; font-size: 15px; color: #fff; text-shadow: 1px 1px 0 #24406a; }
-  .note a { color: #fff; }
+  .credit { font-size: 13px; color: #aac3dc; white-space: nowrap; }
 
-  section { margin: 36px 0; }
-  h2 { margin: 0 0 16px; font-size: 48px; line-height: 1; color: #fff; }
-  h2 .gold { color: var(--gold); }
+  .stage { flex: 1; overflow: auto; }
+  /* The game needs at least 700 x 760; smaller windows scroll. */
+  #game { width: 100%; height: 100%; min-width: 700px; min-height: 760px; }
 
-  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-  .shots figure { margin: 0; }
-  .shots img { width: 100%; height: auto; display: block; border: 4px solid var(--navy-2); image-rendering: auto; }
-  .shots figcaption { margin-top: 6px; font-size: 15px; color: #17325a; }
-
-  .two { display: grid; grid-template-columns: 1.05fr 1fr; gap: 26px; align-items: start; }
-
-  table.board { width: 100%; border-collapse: collapse; font-family: "Jersey 10", sans-serif; font-size: 30px; }
-  .board th { font-size: 20px; color: var(--muted); text-align: left; padding: 0 6px 6px; border-bottom: 2px solid rgba(170, 195, 220, .35); font-weight: 400; }
-  .board td { padding: 4px 6px; }
-  .board .num { text-align: right; }
-  .board td.rank { color: var(--muted); width: 2.2em; }
-  .board tr:first-child td:not(.rank) { color: var(--gold); }
-  .board tr:nth-child(-n+3) td { font-size: 34px; }
-  .board th:first-child, .board td.rank { padding-left: 0; }
-  .board .msg { text-align: center; color: var(--soft); padding: 30px 6px; font-size: 26px; }
-
-  dl.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; }
-  .keys dt { font-family: "Jersey 10", sans-serif; font-size: 26px; color: #fff; }
-  .keys dd { margin: 0; align-self: center; }
-  kbd {
-    display: inline-block; min-width: 1.6em; padding: 0 8px; text-align: center;
-    background: #24344f; border: 2px solid var(--muted); border-bottom-width: 4px;
-    font: inherit; color: #fff;
+  .touch {
+    display: none; margin: 10px 16px 0; padding: 10px 14px;
+    background: #3a2a14; border: 2px solid #ffd666; color: #ffe9b0;
   }
-
-  ul.features { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .features li { background: rgba(255, 255, 255, .06); border: 2px solid rgba(170, 195, 220, .3); padding: 14px 16px; }
-  .features b { display: block; font: 28px/1.1 "Jersey 10", sans-serif; color: var(--gold); font-weight: 400; margin-bottom: 4px; }
-
-  code { background: #24344f; padding: 1px 6px; font-size: .92em; }
-
-  footer { padding: 30px 0 46px; text-align: center; color: #17325a; font-size: 15px; }
-  footer .pixel { font-size: 26px; color: var(--navy); }
-  footer a { color: #17325a; }
-
-  @media (max-width: 820px) {
-    .two, .shots { grid-template-columns: 1fr; }
-    ul.features { grid-template-columns: 1fr; }
-    dl.keys { grid-template-columns: 1fr; gap: 2px; }
-    .keys dd { margin-bottom: 10px; }
-    .panel { padding: 20px; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+  @media (max-width: 760px) { .hint, .credit { display: none; } }
 </style>
+<script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
 </head>
 <body>
+  <div class="bar">
+    <span class="home"><img src="assets/icon.png" alt="">GOATSCAPE</span>
+    <span class="hint">Click the game first, then play with
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> and <kbd>SPACE</kbd>. The first load takes a moment.</span>
+    <button class="btn" id="full" type="button">FULL SCREEN</button>
+    <a class="credit" href="https://cheerpj.com" rel="noopener">Built with CheerpJ</a>
+  </div>
+  <p class="touch">Goatscape needs a keyboard. Open this page on a computer to play.</p>
+  <div class="stage"><div id="game"></div></div>
 
-<header class="wrap">
-  <img class="logo" src="assets/icon.png" alt="" width="112" height="112">
-  <h1>GOATSCAPE</h1>
-  <p class="tag">Climb. Dash. Don't look down.</p>
-  <a class="btn" href="play/">
-    <svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg>
-    PLAY NOW
-  </a>
-  <p class="note">Free, right here in your browser. No download, no account. Best on a computer with a keyboard.</p>
-</header>
+  <script>
+    // Keep the arrow keys and Space for the goat, instead of scrolling the page.
+    window.addEventListener('keydown', function (e) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+    });
+    document.getElementById('full').addEventListener('click', function () {
+      var el = document.getElementById('game');
+      if (el.requestFullscreen) el.requestFullscreen();
+    });
 
-<main class="wrap">
+    // Sound. CheerpJ has no Java sound devices, so the game (WebAudio.java)
+    // asks this page to play its music and effects with the browser's audio.
+    // Browsers only allow sound after the first click or key press.
+    window.goatAudio = (function () {
+      var MUSIC_BASE = Math.pow(10, -8 / 20);   // the game plays music 8 dB quieter
+      var EFFECTS = ['click.wav', 'rumble', 'avalanche', 'roar', 'hoof', 'bleat', 'pickup',
+                     'unlock', 'hit', 'shield', 'dash', 'beep', 'go', 'bounce'];
+      var ctx = null, buffers = {}, music = null, wanted = null, unlocked = false;
 
-  <section class="two">
-    <div class="panel">
-      <h2>WORLD <span class="gold">TOP 10</span></h2>
-      <table class="board" aria-live="polite">
-        <thead><tr><th>#</th><th>NAME</th><th class="num">SCORE</th><th class="num">HEIGHT</th></tr></thead>
-        <tbody id="scores"><tr><td colspan="4" class="msg">LOADING...</td></tr></tbody>
-      </table>
-    </div>
-    <div class="panel">
-      <h2>HOW TO PLAY</h2>
-      <p style="margin-top:0">Guide a sure-footed mountain goat up the cliff. Rocks, boulders,
-        avalanches and ice come down at you, faster the higher you climb. You have
-        three hearts. Make the top 10 and type your initials, arcade style.</p>
-      <dl class="keys">
-        <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>A</kbd> <kbd>D</kbd></dt><dd>move</dd>
-        <dt><kbd>SPACE</kbd></dt><dd>dash: rocks can't hit you</dd>
-        <dt><kbd>ESC</kbd> / <kbd>P</kbd></dt><dd>pause</dd>
-        <dt><kbd>B</kbd></dt><dd>scream (it does nothing, it's great)</dd>
-        <dt><kbd>ENTER</kbd></dt><dd>play again</dd>
-      </dl>
-    </div>
-  </section>
+      function context() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        return ctx;
+      }
+      function musicVolume(level) { return level <= 0 ? 0 : Math.min(1, MUSIC_BASE * level / 10); }
+      function effectUrl(name) { return 'audio/sfx/' + (/\.wav$/.test(name) ? name : name + '.wav'); }
+      function load(name) {
+        if (!buffers[name]) {
+          buffers[name] = fetch(effectUrl(name))
+            .then(function (r) { return r.arrayBuffer(); })
+            .then(function (b) { return context().decodeAudioData(b); });
+          buffers[name].catch(function () { delete buffers[name]; });
+        }
+        return buffers[name];
+      }
+      function startMusic() {
+        if (!wanted || !unlocked) return;
+        if (!music || music.goatName !== wanted.name) {
+          if (music) music.pause();
+          music = new Audio('audio/' + wanted.name.replace(/\.wav$/, '') + '.m4a');
+          music.goatName = wanted.name;
+          music.loop = wanted.loop;
+        }
+        music.volume = musicVolume(wanted.level);
+        music.play().catch(function () {});
+      }
+      function unlock() {
+        if (unlocked) return;
+        unlocked = true;
+        context().resume();
+        EFFECTS.forEach(load);
+        startMusic();
+      }
+      window.addEventListener('pointerdown', unlock, true);
+      window.addEventListener('keydown', unlock, true);
 
-  <section class="shots" aria-label="Screenshots">
-    <figure><img src="assets/06-gameplay.png" alt="The goat climbing the cliff while rocks fall, with the score and hearts at the top" width="1249" height="821" loading="lazy"><figcaption>Dodge rocks and grab edelweiss on the way up.</figcaption></figure>
-    <figure><img src="assets/08-roar.png" alt="The screen tinted red as the mountain roars and rocks fall from every side" width="1200" height="760" loading="lazy"><figcaption>Mountain Rage: survive the roar, then collect the flowers.</figcaption></figure>
-    <figure><img src="assets/01-home.png" alt="The home screen with best score, the goat on a ledge and the skin picker" width="1249" height="821" loading="lazy"><figcaption>Eight goat skins, each with its own unlock goal.</figcaption></figure>
-    <figure><img src="assets/10-game-over.png" alt="The game over panel with the altitude reached and score" width="1249" height="821" loading="lazy"><figcaption>Every run ends somewhere. Make it high.</figcaption></figure>
-  </section>
+      return {
+        playMusic: function (name, loop, level) {
+          if (music) { music.pause(); music = null; }
+          wanted = { name: String(name), loop: !!loop, level: Number(level) };
+          startMusic();
+        },
+        stopMusic: function () {
+          wanted = null;
+          if (music) { music.pause(); music = null; }
+        },
+        setMusicLevel: function (level) {
+          if (wanted) wanted.level = Number(level);
+          if (music) music.volume = musicVolume(Number(level));
+        },
+        playSound: function (name, level) {
+          if (!unlocked || level <= 0) return;
+          var c = context();
+          load(String(name)).then(function (buffer) {
+            var src = c.createBufferSource(), gain = c.createGain();
+            src.buffer = buffer;
+            gain.gain.value = Math.min(1, Number(level) / 10);
+            src.connect(gain);
+            gain.connect(c.destination);
+            src.start();
+          }).catch(function () {});
+        }
+      };
+    })();
 
-  <section class="panel">
-    <h2>WHAT'S ON THE MOUNTAIN</h2>
-    <ul class="features">
-      <li><b>Four zones</b>Pine Forest, Red Cliffs, Snowfields and the Starry Summit at 600 m.</li>
-      <li><b>Mystery crates</b>Speed boost, double points or an extra heart... or reversed controls.</li>
-      <li><b>Clutch +50</b>Let a rock barely miss you for bonus points.</li>
-      <li><b>Pickups</b>Edelweiss for points, a helmet that blocks a hit, an hourglass for slow motion.</li>
-      <li><b>8 goat skins</b>From Classic to Froggy, Vaporwave and the golden GOATED goat.</li>
-      <li><b>World high scores</b>Three letters, arcade style. No account needed.</li>
-    </ul>
-  </section>
-
-</main>
-
-<footer class="wrap">
-  <div class="pixel">by Peakfall Arcade</div>
-</footer>
-
-<script>
-  // World top 10 from the same API the game uses.
-  (function () {
-    var body = document.getElementById('scores');
-    function message(text) {
-      body.innerHTML = '';
-      var tr = document.createElement('tr'), td = document.createElement('td');
-      td.colSpan = 4; td.className = 'msg'; td.textContent = text;
-      tr.appendChild(td); body.appendChild(tr);
-    }
-    function cell(tr, text, cls) {
-      var td = document.createElement('td');
-      td.textContent = text;
-      if (cls) td.className = cls;
-      tr.appendChild(td);
-    }
-    fetch('api/scores.php?limit=10', { headers: { Accept: 'application/json' } })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (rows) {
-        if (!Array.isArray(rows) || rows.length === 0) { message('NO SCORES YET - BE FIRST!'); return; }
-        body.innerHTML = '';
-        rows.forEach(function (row, i) {
-          var tr = document.createElement('tr');
-          cell(tr, String(i + 1), 'rank');
-          cell(tr, String(row.initials));
-          cell(tr, Number(row.score).toLocaleString('en-US'), 'num');
-          cell(tr, Number(row.altitude) + ' m', 'num');
-          body.appendChild(tr);
-        });
-      })
-      .catch(function () { message('SCORES ARE RESTING. TRY AGAIN LATER.'); });
-  })();
-</script>
+    // The Java side: WebAudio's native methods. Each returns straight away,
+    // so the game never waits for a sound to load.
+    async function Java_WebAudio_playMusic(lib, name, loop, level) { goatAudio.playMusic(name, loop, level); }
+    async function Java_WebAudio_stopMusic(lib) { goatAudio.stopMusic(); }
+    async function Java_WebAudio_setMusicLevel(lib, level) { goatAudio.setMusicLevel(level); }
+    async function Java_WebAudio_playSound(lib, name, level) { goatAudio.playSound(name, level); }
+  </script>
+  <script type="module">
+    // CheerpJ runs Goatscape.jar on Java 17, inside this page.
+    // /app/ is the website's root folder, next to this page.
+    await cheerpjInit({
+      version: 17,
+      javaProperties: ["goatscape.web=true"],
+      natives: { Java_WebAudio_playMusic, Java_WebAudio_stopMusic, Java_WebAudio_setMusicLevel, Java_WebAudio_playSound },
+    });
+    cheerpjCreateDisplay(-1, -1, document.getElementById('game'));
+    await cheerpjRunJar("/app/Goatscape.jar");
+  </script>
 </body>
 </html>

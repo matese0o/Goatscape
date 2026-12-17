@@ -31,6 +31,6 @@ git -C "$REPO" pull --ff-only
 cp -R "$REPO/server/public/." "$DEST/"
 
 if [ ! -f "$DEST/Goatscape.jar" ]; then
-    echo "Warning: Goatscape.jar is missing, so PLAY NOW won't start. Run build-jar.sh on your computer and commit it." >&2
+    echo "Warning: Goatscape.jar is missing, so the game won't start. Run build-jar.sh on your computer and commit it." >&2
 fi
 echo "Deployed to https://$SUB.dcism.org"

@@ -224,46 +224,55 @@ In VS Code, the tests also show up in the **Testing** panel.
 ## Website and online high scores
 
 Goatscape is played in the browser at **https://goatscape.dcism.org**, on
-the DCISM server. Nothing to download: **PLAY NOW** runs the real Java game in
-the page with [CheerpJ](https://cheerpj.com), a Java runtime for the browser
+the DCISM server. Opening the address starts the game: the page runs the real
+Java game with [CheerpJ](https://cheerpj.com), a Java runtime for the browser
 (free for educational and non-commercial use, with a "Built with CheerpJ"
-credit, which the play page shows).
+credit, which the page shows). Nothing to download or install.
 
 ```
-Browser:  goatscape.dcism.org/play/  ->  CheerpJ runs /Goatscape.jar (Java 17)
+Browser:  goatscape.dcism.org  ->  CheerpJ runs /Goatscape.jar (Java 17)
              |  HTTPS, same site: GET and POST /api/scores.php
              v
-DCISM:    goatscape.dcism.org   server/public/: index.html, play/, api/scores.php (PHP)
+DCISM:    goatscape.dcism.org   server/public/: index.html, Goatscape.jar, audio/, api/scores.php (PHP)
              |
              v
           DCISM database        PostgreSQL or MySQL/MariaDB: table "scores"
 ```
 
-Differences in the browser (`App.isWeb()`, set by the play page):
+Differences in the browser (`App.isWeb()`, set by the web page):
 
 - No title bar and no EXIT button: the page is the window.
 - **Sound:** CheerpJ has no Java sound devices, so `MusicManager` sends music
   and effects to `WebAudio`, whose methods are implemented in JavaScript on the
-  play page and use the browser's own audio. The page plays
+  web page and use the browser's own audio. The page plays
   `server/public/audio/`: the music as AAC (about 2 MB a track instead of
   20 MB) and each synthesised effect as a small WAV. After changing any
   sound, run `sh server/make-web-audio.sh` on a Mac and commit the results.
   Browsers start sound only after the first click or key press.
+- **Drawing speed:** in CheerpJ a see-through layer over the whole screen
+  costs about 9 ms a frame. So the colour washes (slow motion, rage, roar,
+  reversed controls) are blended into the small background image before it is
+  scaled up, and the briefing, pause and game-over screens are drawn once and
+  reused while nothing on them moves. The washes then tint the mountain but
+  not the goat and the hazards.
+- **Game speed (both versions):** the game moves in fixed 16 ms steps and
+  catches up (up to 4 steps a frame) when a frame comes late, so a slow
+  computer or browser shows fewer frames but runs at the same speed.
 
 Until the website address is set, or when a computer is offline, the game
 keeps scores on that computer only.
 
 | File | What it is |
 | --- | --- |
-| `server/public/index.html` | The website: PLAY NOW, world top 10, how to play |
-| `server/public/play/index.html` | The play page: loads CheerpJ, runs `Goatscape.jar`, and plays its sounds |
+| `server/public/index.html` | The website, which is the game: loads CheerpJ, runs `Goatscape.jar`, and plays its sounds |
+| `server/public/play/index.html` | Sends the old `/play/` address to the home page |
 | `server/public/audio/` | The browser version's music (AAC) and sound effects (WAV) |
 | `server/make-web-audio.sh`, `server/tools/ExportSfx.java` | Make `server/public/audio/` from the game's sounds |
 | `server/public/api/scores.php` | The API: reads the top scores and adds new ones, with checks and a rate limit |
 | `server/schema-postgres.sql`, `server/schema-mysql.sql` | Creates the `scores` table |
 | `server/goatscape.env.example` | Template for the database settings file |
 | `server/deploy.sh` | Pulls the repo on the server and copies the website, including `Goatscape.jar`, into the subdomain folder |
-| `build-jar.sh` | Builds `server/public/Goatscape.jar`, the game the play page runs |
+| `build-jar.sh` | Builds `server/public/Goatscape.jar`, the game the website runs |
 
 ### 1. Database (DCISM Admin > Databases)
 
@@ -304,9 +313,9 @@ configured` means the `.env` file wasn't found, and `database unavailable`
 means a value in it is wrong. DCISM notes it can take up to 24 hours for a
 new project to appear on its project wall.
 
-### 4. The game for PLAY NOW
+### 4. The game file
 
-The play page runs `server/public/Goatscape.jar`. The DCISM server has no Java
+The website runs `server/public/Goatscape.jar`. The DCISM server has no Java
 compiler, so build it on your computer and commit it with the website:
 
 ```sh
@@ -428,7 +437,7 @@ ScreenPanel (abstract, extends JPanel)
 | `src/Save.java` | Saved scores, this computer's high-score table, unlocks and settings (Java Preferences) |
 | `src/ScoreEntry.java`, `src/InitialsEntry.java` | A high-score row, and the arcade initials entry |
 | `src/Leaderboard.java`, `src/LeaderboardPanel.java` | The online board client and the High Scores screen |
-| `src/WebAudio.java` | Sound in the browser version, played by the play page |
+| `src/WebAudio.java` | Sound in the browser version, played by the web page |
 | `src/assets/leaderboard.properties` | The website address for the online board (blank = offline) |
 | `server/` | The website, the high-score API and the database setup (see [Website and online high scores](#website-and-online-high-scores)) |
 | `build-jar.sh` | Builds the game for the website (`server/public/Goatscape.jar`) |

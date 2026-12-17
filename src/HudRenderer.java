@@ -37,6 +37,26 @@ public class HudRenderer {
         return Math.max(10, (height - BRIEF_H - 100) / 2);
     }
 
+    /**
+     * The colour washes for the browser version, as ARGB, in drawing order: the
+     * same colours as {@link #drawTints} and the REVERSED wash. In the browser a
+     * full-screen see-through layer costs about 9 ms a frame, so these are blended
+     * into the small background image instead (see MountainArt.drawBackground).
+     */
+    public static int[] webTints(GameSession s) {
+        int[] out = new int[3];
+        int n = 0;
+        if (s.getSlowMotion() > 0) out[n++] = new Color(90, 170, 255, 34).getRGB();
+        if (s.getRoarTime() > 0) {
+            out[n++] = new Color(220, 40, 20, 40 + (s.tick() / 4 % 2) * 25).getRGB();
+        } else if (s.getRage() > 0 && s.getCalmTime() == 0) {
+            int a = (int) (s.getRage() / GameSession.RAGE_MAX * 40);
+            if (a > 0) out[n++] = new Color(220, 40, 20, a).getRGB();
+        }
+        if (s.getCrateEffect() == CrateEffect.REVERSED) out[n++] = new Color(170, 90, 255, 28).getRGB();
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** Draws the HUD and any overlay for the session's current state. */
     public void render(Graphics2D g, GameSession s, int width, int height) {
         drawTints(g, s, width, height);
@@ -65,6 +85,7 @@ public class HudRenderer {
 
     /** Blue wash in slow motion, red as the mountain's rage builds and roars. */
     private void drawTints(Graphics2D g, GameSession s, int width, int height) {
+        if (App.isWeb()) return; // blended into the background instead: see webTints
         if (s.getSlowMotion() > 0) {
             g.setColor(new Color(90, 170, 255, 34));
             g.fillRect(0, 0, width, height);
@@ -140,7 +161,7 @@ public class HudRenderer {
             MountainArt.drawPanel(g, (width - tw) / 2 - 16, 10, tw + 32, 38);
             MountainArt.drawShadowText(g, t, (width - tw) / 2, 38, new Color(effect.color));
         }
-        if (effect == CrateEffect.REVERSED) {
+        if (effect == CrateEffect.REVERSED && !App.isWeb()) {
             g.setColor(new Color(170, 90, 255, 28));
             g.fillRect(0, 0, width, height);
         }

@@ -1,5 +1,6 @@
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
 import java.util.Random;
 import javax.swing.*;
 
@@ -12,6 +13,10 @@ import javax.swing.*;
 public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     private static final int BUTTON_W = 260;
+    /** One game step: the original 16 ms timer, so the game runs at the same speed as before. */
+    private static final long STEP_NS = 16_000_000L;
+    /** Most steps to catch up in one frame, so a long stall never fast-forwards the game. */
+    private static final int MAX_STEPS = 4;
     private static final int BUTTON_H = 64;
 
     private final GameFrame frame;
@@ -21,8 +26,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
     private final GameSession session;
     private final HudRenderer hud = new HudRenderer();
     private GameState shownState;
+    private long lastTick;   // System.nanoTime() of the previous timer tick
+    private long lag;        // game time owed, in nanoseconds
 
     private boolean movingLeft, movingRight, movingUp, movingDown;
+
+    private static final int[] NO_TINTS = {};
+    /** Browser only: the last still frame, reused while nothing moves (see paintComponent). */
+    private BufferedImage still;
+    private GameState stillState;
 
     /** Arcade initials entry, shown at game over when the run makes the high-score table. */
     private InitialsEntry initials;
@@ -126,7 +138,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (session.width() > 0) session.update(); // wait until the panel has a size
+        if (session.width() > 0) runSteps(); // wait until the panel has a size
         GameState state = session.getState();
         if (state != shownState) {
             // Leaving the briefing or a pause: take the keyboard back from the button.
@@ -142,6 +154,22 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         repaint();
     }
 
+    /**
+     * Runs the game steps owed since the last tick: normally one. When frames
+     * come late (a slow computer, or the browser version), it runs up to
+     * {@link #MAX_STEPS} to catch up, so the game keeps its real speed and only
+     * the drawing gets less smooth.
+     */
+    private void runSteps() {
+        long now = System.nanoTime();
+        if (lastTick == 0) lastTick = now - STEP_NS;
+        lag += now - lastTick;
+        lastTick = now;
+        int steps = (int) Math.max(1, Math.min(MAX_STEPS, lag / STEP_NS));
+        for (int i = 0; i < steps; i++) session.update();
+        lag = Math.max(-STEP_NS, Math.min(STEP_NS, lag - steps * STEP_NS));
+    }
+
     private void updateInput() {
         session.setInput((movingRight ? 1 : 0) - (movingLeft ? 1 : 0),
                 (movingDown ? 1 : 0) - (movingUp ? 1 : 0));
@@ -154,8 +182,45 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         super.paintComponent(g);
         Graphics2D g2d = (Graphics2D) g.create();
 
+        if (App.isWeb() && isStill()) {
+            // In the browser a full-screen see-through layer costs about 9 ms a
+            // frame, so a frame that isn't moving is drawn once and reused.
+            GameState state = session.getState();
+            if (still == null || stillState != state
+                    || still.getWidth() != getWidth() || still.getHeight() != getHeight()) {
+                still = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
+                Graphics2D sg = still.createGraphics();
+                paintScene(sg);
+                sg.dispose();
+                stillState = state;
+            }
+            g2d.drawImage(still, 0, 0, null);
+        } else {
+            still = null;
+            paintScene(g2d);
+        }
+
+        if (session.getState() == GameState.GAME_OVER) {
+            if (initials != null) hud.drawInitialsEntry(g2d, initials, session.tick(), getWidth(), getHeight());
+            else if (boardStatus != null) hud.drawBoardStatus(g2d, boardStatus, getWidth(), getHeight());
+        }
+        g2d.dispose();
+    }
+
+    /** Nothing on screen is moving: the briefing card, a pause, or game over once the dust settles. */
+    private boolean isStill() {
+        GameState state = session.getState();
+        return state == GameState.BRIEFING || state == GameState.PAUSED
+                || (state == GameState.GAME_OVER && session.getShake() == 0 && session.getParticleCount() == 0);
+    }
+
+    /** The cliff, every object, and the HUD with its overlays. */
+    private void paintScene(Graphics2D g2d) {
         MountainArt.setBiome(session.getBiome());
-        MountainArt.drawBackground(g2d, getWidth(), getHeight(), (int) session.getScroll());
+        // In the browser, colour washes are blended into the small background image
+        // instead of being laid over the whole screen (see HudRenderer.webTints).
+        MountainArt.drawBackground(g2d, getWidth(), getHeight(), (int) session.getScroll(),
+                App.isWeb() ? HudRenderer.webTints(session) : NO_TINTS);
 
         int sx = 0, sy = 0;
         int shake = session.getShake();
@@ -172,11 +237,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         for (Warning w : session.getWarnings()) w.draw(g2d);
 
         hud.render(g2d, session, getWidth(), getHeight());
-        if (session.getState() == GameState.GAME_OVER) {
-            if (initials != null) hud.drawInitialsEntry(g2d, initials, session.tick(), getWidth(), getHeight());
-            else if (boardStatus != null) hud.drawBoardStatus(g2d, boardStatus, getWidth(), getHeight());
-        }
-        g2d.dispose();
     }
 
     // ------------------------------------------------------------------ input

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds server/public/Goatscape.jar: the game that the website's PLAY NOW runs
+# Builds server/public/Goatscape.jar: the game that goatscape.dcism.org runs
 # in the browser (CheerpJ), for Java 17. Run it on your computer after changing
 # the game, then commit the jar and deploy.
 #
