@@ -45,6 +45,21 @@ class HighScoreTest {
     }
 
     @Test
+    @DisplayName("Initials entry: a first-time player starts blank and must choose all three letters")
+    void initialsMustBeEntered() {
+        InitialsEntry e = new InitialsEntry("");
+        assertEquals("___", e.text());
+        assertFalse(e.isComplete());
+        e.type('m');
+        e.type('a');
+        assertFalse(e.isComplete());
+        e.up();                     // a blank goes to A
+        assertEquals("MAA", e.text());
+        assertTrue(e.isComplete());
+        assertTrue(new InitialsEntry("GOT").isComplete()); // last time's initials are offered whole
+    }
+
+    @Test
     @DisplayName("The table keeps the best 10, best first, and says where a score landed")
     void tableKeepsBestTen() {
         for (int i = 1; i <= 10; i++) save.addHighScore(new ScoreEntry("AAA", i * 100, i, "CLASSIC"));

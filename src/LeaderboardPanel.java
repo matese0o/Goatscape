@@ -2,14 +2,16 @@ import java.awt.*;
 import java.util.List;
 import javax.swing.SwingUtilities;
 
-/** High scores: the world's top 10 from the online board, and this computer's top 10. */
+/**
+ * High scores: one list, the top 10 from the online board. Only runs where the
+ * player entered initials are on it.
+ */
 public class LeaderboardPanel extends ScreenPanel {
     private static final int VW = 900, VH = 704;
-    private static final int COL_W = 380, LEFT = 50, RIGHT = VW - 50 - COL_W;
+    private static final int COL_W = 560, LEFT = (VW - COL_W) / 2;
 
     private final PixelButton backBtn;
-    private final List<ScoreEntry> local = Save.get().highScores();
-    /** The world board: null while loading or if it can't be reached. */
+    /** The online board: null while loading or if it can't be reached. */
     private volatile List<ScoreEntry> world;
     private volatile String worldNote;
 
@@ -42,17 +44,16 @@ public class LeaderboardPanel extends ScreenPanel {
         g.setFont(Fonts.get(64f));
         center(g, "HIGH SCORES", VW / 2, 66, Color.WHITE);
 
-        table(g, "WORLD", LEFT, world, worldNote);
-        table(g, "THIS COMPUTER", RIGHT, local, local.isEmpty() ? "NO SCORES YET - GO CLIMB!" : null);
+        table(g, LEFT, world, worldNote);
     }
 
-    private void table(Graphics2D g, String title, int x, List<ScoreEntry> rows, String note) {
-        g.setFont(Fonts.get(34f));
-        center(g, title, x + COL_W / 2, 124, GOLD);
+    private void table(Graphics2D g, int x, List<ScoreEntry> rows, String note) {
+        g.setFont(Fonts.get(24f));
+        center(g, "TOP 10 CLIMBERS", x + COL_W / 2, 124, GOLD);
         g.setFont(Fonts.get(20f));
         text(g, "#", x + 6, 156, MUTED);
         text(g, "NAME", x + 52, 156, MUTED);
-        right(g, "SCORE", x + 270, 156, MUTED);
+        right(g, "SCORE", x + 380, 156, MUTED);
         right(g, "HEIGHT", x + COL_W - 6, 156, MUTED);
         g.setColor(new Color(170, 195, 220, 90));
         g.fillRect(x, 164, COL_W, 2);
@@ -69,7 +70,7 @@ public class LeaderboardPanel extends ScreenPanel {
             g.setFont(Fonts.get(i < 3 ? 32f : 28f));
             text(g, String.valueOf(i + 1), x + 6, y, MUTED);
             text(g, e.initials, x + 52, y, c);
-            right(g, String.valueOf(e.score), x + 270, y, c);
+            right(g, String.valueOf(e.score), x + 380, y, c);
             right(g, e.altitude + " m", x + COL_W - 6, y, SOFT);
             y += 41;
         }

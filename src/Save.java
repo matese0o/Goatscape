@@ -148,9 +148,9 @@ public final class Save {
         return place + 1;
     }
 
-    /** The initials entered last time, offered first next time. */
+    /** The initials entered last time, offered first next time; empty if never entered. */
     public String initials() {
-        return prefs.get("initials", "AAA");
+        return prefs.get("initials", "");
     }
 
     public void setInitials(String initials) {

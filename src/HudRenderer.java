@@ -321,7 +321,14 @@ public class HudRenderer {
         for (int i = 0; i < 3; i++) {
             int cx = lx + i * gap;
             boolean on = i == e.cursor();
-            centerText(g, String.valueOf(letters.charAt(i)), 72f, cx, y + 134, on ? Color.WHITE : new Color(170, 195, 220));
+            char ch = letters.charAt(i);
+            if (ch == InitialsEntry.BLANK) {
+                // A letter still to choose: a dim dash.
+                g.setColor(new Color(170, 195, 220, on ? 200 : 110));
+                g.fillRect(cx - 18, y + 118, 36, 8);
+            } else {
+                centerText(g, String.valueOf(ch), 72f, cx, y + 134, on ? Color.WHITE : new Color(170, 195, 220));
+            }
             if (on) {
                 // Blinking underline and little up/down arrows on the letter being changed.
                 if ((tick / 20) % 2 == 0) {
@@ -335,7 +342,8 @@ public class HudRenderer {
                 }
             }
         }
-        centerText(g, "TYPE OR ARROWS  -  ENTER SAVE  -  ESC SKIP", 20f, width / 2, y + 186, new Color(170, 195, 220));
+        centerText(g, e.isComplete() ? "TYPE OR ARROWS  -  ENTER SAVE  -  ESC SKIP"
+                        : "TYPE 3 LETTERS TO SAVE  -  ESC SKIP", 20f, width / 2, y + 186, new Color(170, 195, 220));
     }
 
     /** One line under the buttons saying where the run landed. */

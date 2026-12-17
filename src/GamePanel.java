@@ -290,7 +290,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
                 case KeyEvent.VK_DOWN -> initials.down();
                 case KeyEvent.VK_LEFT, KeyEvent.VK_BACK_SPACE -> initials.left();
                 case KeyEvent.VK_RIGHT -> initials.right();
-                case KeyEvent.VK_ENTER -> saveInitials();
+                case KeyEvent.VK_ENTER -> {
+                    if (!initials.isComplete()) return; // all three letters first
+                    saveInitials();
+                }
                 case KeyEvent.VK_ESCAPE -> {
                     initials = null;
                     layoutButtons();
@@ -302,24 +305,23 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener {
         repaint();
     }
 
-    /** Puts the run on this computer's table, then sends it to the online board in the background. */
+    /** Sends the run to the high scores in the background (and keeps it on this computer). */
     private void saveInitials() {
         Save save = Save.get();
         String name = initials.text();
         initials = null;
         save.setInitials(name);
         ScoreEntry entry = new ScoreEntry(name, session.score(), session.altitude(), save.skin().name());
-        int place = save.addHighScore(entry);
-        String local = name + "  -  #" + place + " ON THIS COMPUTER";
+        save.addHighScore(entry);
         Leaderboard board = Leaderboard.get();
         if (board.isConfigured()) {
-            boardStatus = local + "  -  SENDING...";
+            boardStatus = name + "  -  SENDING...";
             board.submit(entry).thenAccept(ok -> SwingUtilities.invokeLater(() -> {
-                boardStatus = local + (ok ? "  -  SENT TO THE WORLD BOARD" : "  -  OFFLINE, KEPT HERE");
+                boardStatus = name + (ok ? "  -  ADDED TO THE HIGH SCORES" : "  -  OFFLINE, NOT SENT");
                 repaint();
             }));
         } else {
-            boardStatus = local;
+            boardStatus = name + "  -  SAVED";
         }
         layoutButtons();
     }

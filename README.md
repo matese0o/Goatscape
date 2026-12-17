@@ -78,9 +78,10 @@ To see the submitted version, run `git checkout 1f3402a`; `git checkout main` re
   and rocks drop down both sides of it behind flashing warning signs, just
   like in a run.
 - **Arcade high scores:** when a run makes the top 10, type three initials
-  at game over, arcade style. Scores go into this computer's table and, if
-  the online board is set up, the world table too (see
-  [Website and online high scores](#website-and-online-high-scores)). No accounts or logins.
+  at game over, arcade style, and the run goes on the online high scores (see
+  [Website and online high scores](#website-and-online-high-scores)). Only
+  runs with initials are listed: a first-time player starts with three blanks
+  and must choose all three letters to save; Esc skips. No accounts or logins.
 - **Saved progress:** best score, best altitude, run count, lifetime totals
   (edelweiss, dashes, roars survived), chosen skin and volume settings are
   kept between launches.
@@ -91,7 +92,7 @@ To see the submitted version, run `git checkout 1f3402a`; `git checkout main` re
 - **Screens:**
   - Home, with stats and a skin picker
   - How to Play
-  - High Scores: the world top 10 and this computer's top 10
+  - High Scores: one list, the top 10 from the online board
   - Settings, with music and sound volume and a progress reset
 - **Fits any window:** opens full-window, the cliff stretches to fit, and wider
   cliffs get proportionally more rocks.
@@ -183,7 +184,7 @@ Install the **Extension Pack for Java**, open the project folder, and run
 | B | Scream (home screen too) |
 | Esc or P | Pause or resume |
 | Enter | Play (home screen) or play again (game over) |
-| Letters, or Up / Down and Left / Right | Enter initials for a high score; Enter saves, Esc skips |
+| Letters, or Up / Down and Left / Right | Enter initials for a high score; Enter saves (once all three letters are chosen), Esc skips |
 | A / D or arrow keys (home screen) | Change goat skin |
 | Esc (Settings, How to Play) | Back to the home screen |
 | Green window button or Ctrl+Cmd+F (macOS) | Toggle full screen |
@@ -223,7 +224,7 @@ In VS Code, the tests also show up in the **Testing** panel.
 | `UnlockGoalTest` | Each kind of skin goal, progress, descriptions, accessories |
 | `FunFeaturesTest` | CLUTCH near misses, scream, no-hit streaks, quips, lifetime stats and skin unlocks |
 | `SaveTest` | Best scores, volume limits, progress reset and skin unlocks |
-| `HighScoreTest` | Initials entry, this computer's top 10, and the online board's JSON (no network needed) |
+| `HighScoreTest` | Initials entry (blank until chosen), the top-10 rule, and the online board's JSON (no network needed) |
 
 ## Website and online high scores
 

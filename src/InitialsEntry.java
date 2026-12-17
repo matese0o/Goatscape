@@ -2,21 +2,33 @@
  * Arcade-style initials entry: three letters, one cursor. Up and down change
  * the letter under the cursor, left and right move it, and typing a letter
  * sets it and moves on.
+ *
+ * A first-time player starts with three blanks, and the score is only saved
+ * once all three letters are filled in, so the high scores only hold runs
+ * where the player really entered initials. A returning player starts with
+ * the initials they used last time.
  */
 public class InitialsEntry {
+    /** Shown for a letter not chosen yet. */
+    public static final char BLANK = '_';
+
     private final char[] letters;
     private int cursor;
 
+    /** Starts from the given initials, or blank if there aren't three letters to start from. */
     public InitialsEntry(String start) {
-        letters = ScoreEntry.cleanInitials(start).toCharArray();
+        String clean = start == null ? "" : start.toUpperCase().replaceAll("[^A-Z]", "");
+        letters = clean.length() == 3 ? clean.toCharArray() : new char[]{BLANK, BLANK, BLANK};
     }
 
     public void up() {
-        letters[cursor] = letters[cursor] == 'Z' ? 'A' : (char) (letters[cursor] + 1);
+        char c = letters[cursor];
+        letters[cursor] = c == BLANK || c == 'Z' ? 'A' : (char) (c + 1);
     }
 
     public void down() {
-        letters[cursor] = letters[cursor] == 'A' ? 'Z' : (char) (letters[cursor] - 1);
+        char c = letters[cursor];
+        letters[cursor] = c == BLANK || c == 'A' ? 'Z' : (char) (c - 1);
     }
 
     public void left() {
@@ -33,6 +45,12 @@ public class InitialsEntry {
         if (c < 'A' || c > 'Z') return;
         letters[cursor] = c;
         right();
+    }
+
+    /** True once all three letters are chosen: only then can the score be saved. */
+    public boolean isComplete() {
+        for (char c : letters) if (c == BLANK) return false;
+        return true;
     }
 
     public int cursor() {
