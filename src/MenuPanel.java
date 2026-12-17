@@ -200,8 +200,17 @@ public class MenuPanel extends JPanel {
         g2d.setFont(Fonts.get(22f));
         String hint = "ENTER  PLAY      A / D  CHANGE SKIN      B  SCREAM";
         int hw = g2d.getFontMetrics().stringWidth(hint);
-        MountainArt.drawPanel(g2d, cx - hw / 2 - 18, t + 664, hw + 36, 36);
-        center(g2d, hint, cx, t + 690, new Color(235, 242, 250));
+        int hintX = cx - hw / 2 - 18, hintY = t + 664;
+        int below = scoresBtn.getY() + scoresBtn.getHeight();
+        if (hintY + 36 > getHeight() - 4) {
+            // Not enough room under the buttons (a short browser window): tuck the
+            // panel into the bottom-left corner, or just above the bottom edge.
+            hintY = getHeight() - 36 - 8;
+            if (16 + hw + 36 < scoresBtn.getX() - 8) hintX = 16;
+            else hintY = Math.max(below + 4, hintY);
+        }
+        MountainArt.drawPanel(g2d, hintX, hintY, hw + 36, 36);
+        center(g2d, hint, hintX + 18 + hw / 2, hintY + 26, new Color(235, 242, 250));
 
         // Credits, tucked into the bottom-right corner.
         g2d.setFont(Fonts.get(20f));
