@@ -262,8 +262,8 @@ keeps scores on that computer only.
 | `server/public/api/scores.php` | The API: reads the top scores and adds new ones, with checks and a rate limit |
 | `server/schema-postgres.sql`, `server/schema-mysql.sql` | Creates the `scores` table |
 | `server/goatscape.env.example` | Template for the database settings file |
-| `server/deploy.sh` | Pulls the repo on the server, copies the website into the subdomain folder, and builds `Goatscape.jar` there |
-| `build-jar.sh` | Builds `dist/Goatscape.jar` |
+| `server/deploy.sh` | Pulls the repo on the server and copies the website, including `Goatscape.jar`, into the subdomain folder |
+| `build-jar.sh` | Builds `server/public/Goatscape.jar`, the game the play page runs |
 
 ### 1. Database (DCISM Admin > Databases)
 
@@ -304,34 +304,31 @@ configured` means the `.env` file wasn't found, and `database unavailable`
 means a value in it is wrong. DCISM notes it can take up to 24 hours for a
 new project to appear on its project wall.
 
-### 4. Point the game at the website
+### 4. The game for PLAY NOW
 
-Put the website address in `src/assets/leaderboard.properties`, commit and
-push it, then deploy again (step 3's last command):
-
-```properties
-url=https://goatscape.dcism.org
-```
-
-`deploy.sh` builds `Goatscape.jar` on the server with `build-jar.sh` and puts
-it in the website folder, where the play page loads it. If the server has no
-Java compiler, build it on your computer with `sh build-jar.sh` and upload it:
+The play page runs `server/public/Goatscape.jar`. The DCISM server has no Java
+compiler, so build it on your computer and commit it with the website:
 
 ```sh
-scp -P <port> dist/Goatscape.jar <username>@ver.dcism.org:~/goatscape.dcism.org/
+sh build-jar.sh
 ```
+
+It leaves the music WAVs out (the page plays its own AAC copies), so the jar
+is about 2 MB. `src/assets/leaderboard.properties` already points the game at
+`https://goatscape.dcism.org`.
 
 ### Updating later
 
-Push to GitHub, then on the server run:
+After changing the game, run `sh build-jar.sh` (and `sh server/make-web-audio.sh`
+if you changed a sound), commit and push. Then on the server:
 
 ```sh
 sh ~/goatscape-repo/server/deploy.sh goatscape
 ```
 
-It copies new and changed website files and rebuilds the game. Delete any
-removed file from `~/goatscape.dcism.org` by hand. Players get the new
-version the next time they open the page.
+It copies new and changed website files, including the jar. Delete any removed
+file from `~/goatscape.dcism.org` by hand. Players get the new version the next
+time they open the page.
 
 ### Looking after the scores
 
@@ -434,7 +431,7 @@ ScreenPanel (abstract, extends JPanel)
 | `src/WebAudio.java` | Sound in the browser version, played by the play page |
 | `src/assets/leaderboard.properties` | The website address for the online board (blank = offline) |
 | `server/` | The website, the high-score API and the database setup (see [Website and online high scores](#website-and-online-high-scores)) |
-| `build-jar.sh` | Builds the game as one jar file (`dist/Goatscape.jar`), used by the play page |
+| `build-jar.sh` | Builds the game for the website (`server/public/Goatscape.jar`) |
 | `src/Fonts.java` | Loads the Jersey 10 pixel font |
 | `src/assets/` | Icon, fonts and audio |
 | `test/` | JUnit tests |
