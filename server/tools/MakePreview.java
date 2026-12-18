@@ -11,6 +11,10 @@ import javax.imageio.ImageIO;
  *
  *   javac -d build/tools -sourcepath src server/tools/MakePreview.java
  *   java -Djava.awt.headless=true -cp build/tools:src MakePreview server/public/assets/preview.png
+ *   java -Djava.awt.headless=true -cp build/tools:src MakePreview server/public/assets/loading.png loading
+ *
+ * With "loading" it draws the web page's loading-screen picture instead: the
+ * same scene without the bottom banner, where the page puts its loading bar.
  */
 public class MakePreview {
     public static void main(String[] args) throws Exception {
@@ -46,6 +50,14 @@ public class MakePreview {
         drawLedge(g, x0 - 30, ledgeY, total + 60);
         for (int i = 0; i < skins.length; i++) {
             MountainArt.drawGoat(g, MountainArt.snap(x0 + i * (gw + gap)), MountainArt.snap(ledgeY - gh), i == 0, scale, 0, skins[i]);
+        }
+
+        boolean loading = args.length > 1 && args[1].equals("loading");
+        if (loading) {
+            g.dispose();
+            ImageIO.write(img, "png", new File(args[0]));
+            System.out.println("Wrote " + args[0]);
+            return;
         }
 
         // Call to action.

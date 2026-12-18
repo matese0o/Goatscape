@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goatscape</title>
-<meta name="description" content="Goatscape is a free pixel-art arcade game you play right in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
+<meta name="description" content="A pixel-art arcade game: guide a mountain goat up a cliff and dodge falling rocks.">
+<meta name="keywords" content="game, arcade game, browser game, free game, pixel art, fun, goat, high scores">
 <!-- Link previews (and the dcism.org project showcase) use these. -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://goatscape.dcism.org/">
 <meta property="og:title" content="Goatscape">
-<meta property="og:description" content="A free pixel-art arcade game you play in your browser. Guide a mountain goat up a cliff, dodge falling rocks, and get your initials on the world high-score table.">
+<meta property="og:description" content="A pixel-art arcade game: guide a mountain goat up a cliff and dodge falling rocks.">
 <meta property="og:image" content="https://goatscape.dcism.org/assets/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Goatscape: three goats on a ledge on a red cliff, with falling rocks">
+<meta name="twitter:image" content="https://goatscape.dcism.org/assets/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Tab icons, cropped to the artwork so they fill the tab's icon space. -->
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -59,12 +62,15 @@
     background: #0b111c; transition: opacity .7s ease-in-out; will-change: opacity;
   }
   .loading.done { opacity: 0; pointer-events: none; }
-  .loading img { width: 96px; height: 96px; image-rendering: pixelated; animation: hop 0.9s steps(2) infinite; }
-  .loading .title { font: 64px/1 "Jersey 10", sans-serif; color: #fff; letter-spacing: 2px; }
+  /* The game's own artwork behind the loading bar (drawn by server/tools/MakePreview.java). */
+  .loading { background: #0b111c url("assets/loading.png") center / cover no-repeat; image-rendering: pixelated; justify-content: flex-end; padding-bottom: 6vh; }
+  .loading .box {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 14px 26px; background: rgba(11, 17, 28, 0.88); border: 3px solid #dfe7f0;
+  }
   .loading .meter { width: 260px; height: 14px; border: 3px solid #dfe7f0; background: #17233a; overflow: hidden; }
   .loading .meter i { display: block; width: 40%; height: 100%; background: #6cc24a; animation: slide 1.2s linear infinite; }
   .loading .text { font: 24px/1 "Jersey 10", sans-serif; color: #aac3dc; }
-  @keyframes hop { 50% { transform: translateY(-8px); } }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
   .touch {
@@ -87,10 +93,10 @@
   <div class="stage">
     <div id="game"></div>
     <div class="loading" id="loading">
-      <img src="assets/icon.png" alt="">
-      <div class="title">GOATSCAPE</div>
-      <div class="meter"><i></i></div>
-      <div class="text" id="loading-text">Loading the game...</div>
+      <div class="box">
+        <div class="meter"><i></i></div>
+        <div class="text" id="loading-text">Loading the game...</div>
+      </div>
     </div>
   </div>
 
